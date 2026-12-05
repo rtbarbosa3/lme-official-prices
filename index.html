@@ -66,9 +66,30 @@
   .analysis b.bw{color:var(--critical)} .analysis b.ct{color:var(--good)}
   .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-0);border:1px solid var(--border);color:var(--text-secondary);margin-left:6px;vertical-align:middle}
   .tag.bw{color:var(--critical);border-color:var(--critical)} .tag.ct{color:var(--good);border-color:var(--good)}
+  .card{position:relative}
+  .xbtn{position:absolute;top:12px;right:14px;font:11.5px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;color:var(--text-secondary);background:var(--surface-0);border:1px solid var(--border);border-radius:6px;padding:3px 8px;cursor:pointer;z-index:2}
+  .xbtn:hover{color:var(--text-primary);border-color:var(--text-secondary)}
+  .xall{font:12.5px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;color:var(--text-primary);background:var(--surface-0);border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer;margin-left:auto;align-self:flex-end}
+  .printfoot{display:none;font-size:10.5px;color:#555;margin-top:8px;border-top:1px solid #ddd;padding-top:5px}
+  nav{display:flex;gap:6px;padding:14px 28px 0}
+  nav a{text-decoration:none;color:var(--text-secondary);padding:8px 14px;border-radius:8px 8px 0 0;border:1px solid transparent;font-size:14px}
+  nav a.on{background:var(--surface-1);border-color:var(--border);border-bottom-color:var(--surface-1);color:var(--text-primary);font-weight:600}
+  @media print{
+    @page{size:A4 landscape;margin:12mm}
+    body{background:#fff;color:#000;font-size:11px}
+    nav,.controls,.xbtn,.xall,#err,footer,.tip,.legend span.off{display:none !important}
+    main{max-width:none;padding:0}
+    .card{border:0;padding:0 0 8px;margin:0 0 8px;page-break-inside:avoid;break-inside:avoid}
+    .grid2{display:block}
+    body.print-one .card:not(.print-target),body.print-one .kpis,body.print-one header{display:none !important}
+    .printfoot{display:block}
+    .tablewrap{max-height:none;overflow:visible}
+    svg{max-height:120mm}
+  }
 </style>
 </head>
 <body>
+<nav><a href="simples.html">Visão simples</a><a href="index.html" class="on">Painel técnico</a></nav>
 <header>
   <h1>LME Official Prices — análise da curva</h1>
   <div class="sub" id="sub">Carregando dados…</div>
@@ -93,6 +114,7 @@
         <button data-v="250">250</button>
         <button data-v="0">Tudo</button>
       </div></div>
+    <button class="xall" id="xall">Exportar página em PDF</button>
   </div>
 
   <div class="kpis" id="kpis"></div>
@@ -363,6 +385,19 @@
     try{ renderSlope(); }catch(e){ console.error(e); $('#slopeText').textContent='Erro ao calcular a inclinação: '+e.message; }
   }
   render();
+
+  // ---- exportar PDF por caixa ----
+  (function(){
+    const src='Fonte: LME Official Prices · gerado em '+new Date().toLocaleDateString('pt-BR')+' · rtbarbosa3.github.io/lme-official-prices';
+    document.querySelectorAll('main .card').forEach(sec=>{
+      const b=document.createElement('button'); b.className='xbtn'; b.textContent='Exportar PDF'; b.title='Abre a impressão só desta caixa; escolha "Salvar como PDF"';
+      b.onclick=()=>{ document.body.classList.add('print-one'); sec.classList.add('print-target'); window.print(); };
+      sec.prepend(b);
+      const f=document.createElement('div'); f.className='printfoot'; f.textContent=src; sec.appendChild(f);
+    });
+    window.addEventListener('afterprint',()=>{ document.body.classList.remove('print-one'); document.querySelectorAll('.print-target').forEach(e=>e.classList.remove('print-target')); });
+    const all=document.getElementById('xall'); if(all) all.onclick=()=>window.print();
+  })();
   let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150)});
 })();
 </script>

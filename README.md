@@ -5,9 +5,10 @@ publicados pela LME, com um painel estático para analisar a curva forward e os 
 
 ```
 data/lme_official_prices.csv   base de dados (formato longo, 1 linha por data × metal × vencimento × bid/offer)
-index.html                     painel (lê o CSV; publique via GitHub Pages)
+index.html                     painel técnico (lê o CSV; publique via GitHub Pages)
+simples.html                   "visão simples" para clientes — mesma base, linguagem não técnica
 scripts/update_csv.py          mescla um JSON da LME (tabela do dia ou série histórica) no CSV, sem duplicar
-scripts/build_standalone.py    gera dist/lme_curva_standalone.html com o CSV embutido (abre sem servidor)
+scripts/build_standalone.py    gera versões com o CSV embutido em dist/ (abrem sem servidor; servem para e-mail)
 scripts/lme_browser_snippets.js snippets para baixar o JSON direto do site da LME (do seu navegador)
 ```
 
@@ -79,11 +80,18 @@ date,metal,tenor,side,price_usd_t
 - `side`: `Bid` ou `Offer` (Offer = preço do vendedor; Cash Offer é o LME Official Settlement)
 - Nem todo metal tem todos os vencimentos (Tin e Cobalt têm 15M e não têm Dez; Alloy/NASAAC só até Dez-27).
 
-## 5. O painel
+## 5. As páginas
+
+**Visão simples** (`simples.html`): selo do regime (backwardation/contango), frase-resumo, régua de inclinação com
+"há 1 mês" e "média 12 m", escada de preços por entrega, diferença 3M−Cash nos últimos 12 meses, o que muda por perfil
+(compra agora / pode esperar / tem estoque / contrato indexado) e perguntas rápidas. Cada caixa tem **Exportar PDF**
+(imprime só aquela caixa; no diálogo escolha "Salvar como PDF") e há um botão para a página inteira.
+
+**Painel técnico** (`index.html`):
 
 - **Curva forward A vs B**: duas datas sobrepostas, tabela com Δ US$/t, Δ % e o spread de cada vencimento vs Cash.
 - **Spreads no tempo**: 3M − Cash, Dez − Cash e Dez − 3M (positivo = contango, negativo = backwardation).
 - **Níveis por vencimento** e **variação diária** (Δ de preço e de spread pregão a pregão).
 - Base de preço: Offer (padrão), Bid ou Mid. Janela: 30/60/90 pregões ou tudo.
 
-Para uma versão que abre sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py`.
+Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html` e `dist/lme_simples_standalone.html`. As caixas do painel técnico também têm **Exportar PDF**.
