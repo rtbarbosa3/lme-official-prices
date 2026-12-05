@@ -1,0 +1,89 @@
+# LME Official Prices — base diária e análise da curva
+
+Base histórica dos **LME Official Prices** (Cash, 3M, 15M e vencimentos de dezembro, Bid/Offer, USD/t) para os 9 metais
+publicados pela LME, com um painel estático para analisar a curva forward e os spreads entre vencimentos.
+
+```
+data/lme_official_prices.csv   base de dados (formato longo, 1 linha por data × metal × vencimento × bid/offer)
+index.html                     painel (lê o CSV; publique via GitHub Pages)
+scripts/update_csv.py          mescla um JSON da LME (tabela do dia ou série histórica) no CSV, sem duplicar
+scripts/build_standalone.py    gera dist/lme_curva_standalone.html com o CSV embutido (abre sem servidor)
+scripts/lme_browser_snippets.js snippets para baixar o JSON direto do site da LME (do seu navegador)
+```
+
+## 1. Publicar no GitHub (uma vez)
+
+1. Crie um repositório (ex.: `lme-official-prices`) e envie estes arquivos.
+2. *Settings → Pages → Source: Deploy from a branch → `main` / root*.
+3. O painel fica em `https://<usuario>.github.io/lme-official-prices/` e passa a refletir o CSV a cada push.
+
+## 2. Atualizar diariamente
+
+A LME publica os Official Prices entre 12:20 e 13:25 (Londres); o site mostra o dia anterior (*day-delayed*).
+O site é protegido por Cloudflare contra acesso automatizado, então a coleta parte sempre de um navegador
+com sessão real — o seu. Três formas, da mais simples à mais automática:
+
+**a) Bookmarklet (1 clique por dia).** Crie um favorito com o conteúdo de `scripts/lme_browser_snippets.js`
+(bloco *DAILY*). Com a página de Official Prices aberta, clique no favorito: ele baixa `lme_official_AAAA-MM-DD.json`.
+Depois, na pasta do repositório:
+
+```bash
+python scripts/update_csv.py ~/Downloads/lme_official_2026-12-04.json
+git add data && git commit -m "LME 2026-12-04" && git push
+```
+
+**b) Tarefa agendada do Claude no app desktop.** O Claude abre a página no navegador do app, lê o JSON e roda o
+passo acima na pasta clonada do repositório, em dia útil, depois da publicação da LME. Exige o app aberto no horário.
+
+**c) Feed licenciado (Bloomberg / LSEG).** Se a mesa tiver terminal, exporte Cash/3M/Dez para o mesmo formato do CSV
+(ver abaixo) e rode `update_csv.py` — o painel não muda. Nesse caso vale incluir os prompts mensais.
+
+> Os dados do site da LME são para uso pessoal/interno; não redistribua a base.
+
+## 3. Backfill (histórico)
+
+A tabela diária só devolve o último dia, mas o gráfico *Official Prices* da página de cada metal devolve série
+histórica (até 5 anos). O bloco *BACKFILL* de `scripts/lme_browser_snippets.js`, colado no console do navegador
+em qualquer página da LME, baixa um JSON por metal para o intervalo escolhido. Depois:
+
+```bash
+python scripts/update_csv.py ~/Downloads/Aluminium_2026-01-01_2026-08-24.json ~/Downloads/Copper_*.json ...
+```
+
+O nome do arquivo precisa começar com o metal (ou use `--metal "Aluminium"`).
+
+IDs das séries (datasourceId do gráfico *Official Prices graph* de cada metal):
+
+| Metal | datasourceId |
+|---|---|
+| Aluminium | `dddbc815-1a81-4f35-beed-6a193f4c946a` |
+| Copper | `39fabad0-95ca-491b-a733-bcef31818b16` |
+| Zinc | `1a1aca59-3032-4ea6-b22b-18b151514b84` |
+| Nickel | `0ab0e715-84cd-41d1-8318-a96070917a43` |
+| Lead | `9f2cf5c9-855d-4f68-939a-387babebe11f` |
+| Tin | `707be4f9-a4f5-4fe3-8f5b-7bd2886f58e7` |
+| Cobalt | `b99baa21-8602-430f-a8dd-e99ded8519e5` |
+| Aluminium Alloy | `e3f754a5-8e70-4229-9bf1-32d2c99d2751` |
+| NASAAC | `99f64f4c-d8d2-46a9-a623-34cf01f8395f` |
+
+Tabela diária (todos os metais, último dia): `/api/trading-data/day-delayed?datasourceId=5ec6a4fc-6bd2-4fb0-b7f5-6ac0f3e68d1d`
+
+## 4. Formato do CSV
+
+```
+date,metal,tenor,side,price_usd_t
+2026-12-03,Aluminium,Cash,Offer,2910.50
+```
+
+- `tenor`: `Cash`, `3-month`, `15-month`, `Dec-27`, `Dec-28`, `Dec-29` (os vencimentos de dezembro mudam a cada ano)
+- `side`: `Bid` ou `Offer` (Offer = preço do vendedor; Cash Offer é o LME Official Settlement)
+- Nem todo metal tem todos os vencimentos (Tin e Cobalt têm 15M e não têm Dez; Alloy/NASAAC só até Dez-27).
+
+## 5. O painel
+
+- **Curva forward A vs B**: duas datas sobrepostas, tabela com Δ US$/t, Δ % e o spread de cada vencimento vs Cash.
+- **Spreads no tempo**: 3M − Cash, Dez − Cash e Dez − 3M (positivo = contango, negativo = backwardation).
+- **Níveis por vencimento** e **variação diária** (Δ de preço e de spread pregão a pregão).
+- Base de preço: Offer (padrão), Bid ou Mid. Janela: 30/60/90 pregões ou tudo.
+
+Para uma versão que abre sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py`.
