@@ -130,6 +130,13 @@
   </section>
 
   <section>
+    <h2>A curva mudou de formato?</h2>
+    <p class="lead" id="curveLead"></p>
+    <div class="rel"><div id="curve"></div><div class="tip" id="curveTip"></div></div>
+    <p class="muted" style="margin:8px 0 0" id="curveNote">Cada linha é a curva de preços em uma data: da esquerda (entrega agora) para a direita (entregas mais distantes). Quando a linha desce, é backwardation; quando sobe, contango.</p>
+  </section>
+
+  <section>
     <h2>Como isso mudou nos últimos 12 meses</h2>
     <p class="lead" id="histLead"></p>
     <div class="rel"><div id="hist"></div><div class="tip" id="histTip"></div></div>
@@ -189,7 +196,8 @@
     const vals=S.map(x=>x.v); const sorted=[...vals].sort((a,b)=>a-b);
     const q=p=>{const i=(sorted.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo)};
     const last250=S.slice(-250); const avg250=last250.reduce((a,b)=>a+b.v,0)/last250.length;
-    const ago=(n)=>S.at(-1-n)?.v; const m1=ago(21), y1=S.length>250?S.at(-251).v:null;
+    const ago=(n)=>S.at(-1-n)?.v; const w1=ago(5), m1=ago(21), y1=S.length>250?S.at(-251).v:null;
+    const minI=vals.indexOf(Math.min(...vals)), maxI=vals.indexOf(Math.max(...vals));
     const pctl=sorted.filter(v=>v<=diff).length/sorted.length*100;
     const [y,mo,da]=last.split('-'); const dataExt=`${+da} de ${MESES[+mo-1]} de ${y}`;
 
@@ -208,22 +216,23 @@
     $('#cCt').classList.toggle('on',regime==='ct'); $('#cBw').classList.toggle('on',regime==='bw');
 
     // ---- régua horizontal (bullet) ----
-    const lim=Math.max(Math.abs(q(.02)),Math.abs(q(.98)),1); const W=760,H=118,x0=28,x1=W-28,ty=52,th=14;
+    const lim=Math.max(Math.abs(q(.02)),Math.abs(q(.98)),1); const W=760,H=132,x0=28,x1=W-28,ty=52,th=14;
     const xr=v=>x0+(Math.max(-lim,Math.min(lim,v))+lim)/(2*lim)*(x1-x0);
     let g=`<defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="${css('--critical')}"/><stop offset=".5" stop-color="${css('--grid')}"/><stop offset="1" stop-color="${css('--good')}"/></linearGradient></defs>`;
     g+=`<rect x="${x0}" y="${ty}" width="${x1-x0}" height="${th}" rx="${th/2}" fill="url(#gr)"/>`;
     g+=`<rect x="${xr(q(.25))}" y="${ty-6}" width="${Math.max(6,xr(q(.75))-xr(q(.25)))}" height="${th+12}" rx="4" fill="rgba(0,0,0,.18)"/>`;
     g+=`<text x="${xr((q(.25)+q(.75))/2)}" y="${ty-11}" text-anchor="middle" fill="${css('--text-secondary')}" font-size="11">faixa normal</text>`;
     g+=`<line x1="${xr(0)}" y1="${ty-8}" x2="${xr(0)}" y2="${ty+th+8}" stroke="${css('--text-secondary')}"/>`;
-    const marks=[]; if(m1!=null) marks.push({v:m1,l:'há 1 mês',c:css('--text-secondary')}); marks.push({v:avg250,l:'média 12 m',c:css('--s1')});
-    marks.sort((a,b)=>a.v-b.v); let lastX=-1e9;
-    marks.forEach(m=>{ const x=xr(m.v); const dy=(x-lastX<70)?14:0; lastX=x; g+=`<line x1="${x}" y1="${ty+th+2}" x2="${x}" y2="${ty+th+14}" stroke="${m.c}" stroke-width="2"/><text x="${x}" y="${ty+th+28+dy}" text-anchor="middle" fill="${m.c}" font-size="11">${m.l} ${fmtS(m.v)}</text>`; });
+    const marks=[]; if(w1!=null) marks.push({v:w1,l:'há 1 semana',c:css('--text-secondary')}); if(m1!=null) marks.push({v:m1,l:'há 1 mês',c:css('--text-secondary')}); marks.push({v:avg250,l:'média 12 m',c:css('--s1')});
+    marks.sort((a,b)=>a.v-b.v); const placed=[];
+    marks.forEach(m=>{ const x=xr(m.v); let lvl=0; while(placed.some(p=>p.lvl===lvl&&Math.abs(p.x-x)<84)) lvl++; placed.push({x,lvl}); const dy=lvl*13; const tx=Math.max(x0+42,Math.min(x1-42,x));
+      g+=`<line x1="${x}" y1="${ty+th+2}" x2="${x}" y2="${ty+th+14+dy}" stroke="${m.c}" stroke-width="2"/><text x="${tx}" y="${ty+th+27+dy}" text-anchor="middle" fill="${m.c}" font-size="11">${m.l} ${fmtS(m.v)}</text>`; });
     const xc=xr(diff); const col=regime==='bw'?css('--critical'):regime==='ct'?css('--good'):css('--text-secondary');
     g+=`<circle cx="${xc}" cy="${ty+th/2}" r="11" fill="${col}" stroke="${css('--surface-1')}" stroke-width="3"/>`;
     const lx=Math.max(x0+40,Math.min(x1-40,xc)); g+=`<text x="${lx}" y="${ty-26}" text-anchor="middle" font-weight="700" font-size="15" fill="${col}">hoje ${fmtS(diff)} US$/t</text>`;
     g+=`<text x="${x0}" y="${H-4}" fill="${css('--critical')}" font-weight="700" font-size="11.5">Backwardation forte</text><text x="${x1}" y="${H-4}" text-anchor="end" fill="${css('--good')}" font-weight="700" font-size="11.5">Contango forte</text>`;
     $('#gauge').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
-    $('#gaugeNote').textContent=`Hoje está mais ${regime==='bw'?'inclinado para backwardation':'inclinado para contango'} do que ${fmt(regime==='bw'?100-pctl:pctl,0)}% dos dias desde ${fmtD(S[0].d)}. A faixa cinza marca o intervalo "normal" (metade central dos dias).`;
+    $('#gaugeNote').textContent=`Hoje está mais ${regime==='bw'?'inclinado para backwardation':'inclinado para contango'} do que ${fmt(regime==='bw'?100-pctl:pctl,0)}% dos dias desde ${fmtD(S[0].d)}. A faixa cinza marca o intervalo "normal" (metade central dos dias). Extremos da base: ${fmtS(vals[minI])} em ${fmtD(S[minI].d)} e ${fmtS(vals[maxI])} em ${fmtD(S[maxI].d)}.`;
 
     // ---- escada ----
     const steps=tenors.map(t=>({t,p:cur[t]}));
@@ -243,6 +252,31 @@
       :regime==='ct'?`A escada sobe: cada entrega mais distante custa um pouco mais, como numa compra parcelada.${steps.some((x,i)=>i>0&&x.p<steps[i-1].p)?' Em algum ponto ela recua, sinal de que a pressão está em um prazo específico.':''}`
       :'A escada está quase plana: o mercado está pagando praticamente o mesmo para qualquer prazo de entrega.';
 
+    // ---- curva hoje vs referências ----
+    const refDates=[{l:'Hoje',d:last,c:regime==='bw'?css('--critical'):css('--good'),w:3},{l:'Há 1 semana',d:dates.at(-6),c:css('--s1'),w:2},{l:'Há 1 mês',d:dates.at(-22),c:css('--s2'),w:2},{l:'Há 1 ano',d:dates.length>250?dates.at(-251):null,c:css('--s4'),w:2}].filter(r=>r.d&&D[r.d]);
+    const ctenors=tenors.filter(t=>refDates.every(r=>D[r.d][t]!=null));
+    const CW=Math.max($('#curve').clientWidth||800,600), CH=300, cl=56, cr=140, ct=18, cb=40;
+    const allP=refDates.flatMap(r=>ctenors.map(t=>D[r.d][t])); let cmin=Math.min(...allP), cmax=Math.max(...allP); const cpad=(cmax-cmin)*0.12||10; cmin-=cpad; cmax+=cpad;
+    const xC=i=>cl+i*(CW-cl-cr)/(ctenors.length-1), yC=p=>ct+(cmax-p)/(cmax-cmin)*(CH-ct-cb);
+    let c='';
+    const cstep=[10,25,50,100,250,500,1000,2500].find(sv=>(cmax-cmin)/sv<=7)||1000;
+    for(let v=Math.ceil(cmin/cstep)*cstep;v<=cmax;v+=cstep) c+=`<line x1="${cl}" x2="${CW-cr}" y1="${yC(v)}" y2="${yC(v)}" stroke="${css('--grid')}"/><text x="${cl-8}" y="${yC(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${fmt(v)}</text>`;
+    ctenors.forEach((t,i)=>{ c+=`<line x1="${xC(i)}" x2="${xC(i)}" y1="${ct}" y2="${CH-cb}" stroke="${css('--grid')}" stroke-dasharray="2 4"/><text x="${xC(i)}" y="${CH-cb+20}" text-anchor="middle" fill="${css('--text-secondary')}" font-size="12.5">${tenorPT(t)}</text>`; });
+    const ends=[];
+    refDates.forEach(r=>{ const pts=ctenors.map((t,i)=>[xC(i),yC(D[r.d][t])]); c+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="${r.c}" stroke-width="${r.w}" stroke-linejoin="round" opacity="${r.l==='Hoje'?1:.85}"/>`; pts.forEach(p=>{c+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r.l==='Hoje'?4.5:3.5}" fill="${r.c}" stroke="${css('--surface-1')}" stroke-width="2"/>`}); ends.push({x:pts.at(-1)[0],y:pts.at(-1)[1],l:`${r.l} (${fmtD(r.d).slice(0,5)})`,c:r.c}); });
+    ends.sort((a,b)=>a.y-b.y); for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<14) ends[i].y=ends[i-1].y+14; for(let i=ends.length-2;i>=0;i--) if(ends[i+1].y-ends[i].y<14) ends[i].y=ends[i+1].y-14;
+    ends.forEach(e=>{ c+=`<text x="${e.x+8}" y="${e.y+4}" fill="${e.c}" font-weight="700" font-size="12">${e.l}</text>`; });
+    c+=`<line id="curveX" x1="0" x2="0" y1="${ct}" y2="${CH-cb}" stroke="${css('--text-secondary')}" stroke-dasharray="2 3" style="display:none"/><rect x="${cl}" y="${ct}" width="${CW-cl-cr}" height="${CH-ct-cb}" fill="transparent"/>`;
+    $('#curve').innerHTML=`<svg viewBox="0 0 ${CW} ${CH}" preserveAspectRatio="none" style="height:${CH}px">${c}</svg>`;
+    const csvg=$('#curve svg'), ctip=$('#curveTip'), cxl=$('#curveX');
+    csvg.onmousemove=ev=>{const r=csvg.getBoundingClientRect();const px=(ev.clientX-r.left)*CW/r.width;let i=Math.round((px-cl)/((CW-cl-cr)/(ctenors.length-1)));i=Math.max(0,Math.min(ctenors.length-1,i));cxl.setAttribute('x1',xC(i));cxl.setAttribute('x2',xC(i));cxl.style.display='';const t=ctenors[i];ctip.innerHTML=`<b>${tenorPT(t)}</b>`+refDates.map(rd=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${rd.c};vertical-align:middle;margin-right:5px"></i>${rd.l}</span><span>${fmt(D[rd.d][t])}</span></div>`).join('');ctip.style.display='block';const ex=ev.clientX-$('#curve').getBoundingClientRect().left;ctip.style.left=(ex+14+ctip.offsetWidth>$('#curve').clientWidth?ex-ctip.offsetWidth-10:ex+14)+'px';ctip.style.top=(ev.clientY-$('#curve').getBoundingClientRect().top-10)+'px';};
+    csvg.onmouseleave=()=>{ctip.style.display='none';cxl.style.display='none'};
+    const r1=refDates.find(r=>r.l==='Há 1 mês'); 
+    if(r1){ const dC=cash-D[r1.d]['Cash'], d3=m3-D[r1.d]['3-month']; const sNow=diff, sThen=D[r1.d]['3-month']-D[r1.d]['Cash'];
+      const steeper=Math.abs(sNow)>Math.abs(sThen)&&Math.sign(sNow)===Math.sign(sThen); const flipped=Math.sign(sNow)!==Math.sign(sThen)&&sThen!==0;
+      $('#curveLead').innerHTML=`Em um mês, o preço para entrega imediata ${dC>=0?'subiu':'caiu'} <b>${fmt(Math.abs(dC))} US$/t</b> e o de 3 meses ${d3>=0?'subiu':'caiu'} <b>${fmt(Math.abs(d3))}</b>. ${flipped?`A curva <b>mudou de lado</b>: era ${sThen<0?'backwardation':'contango'} de ${fmt(Math.abs(sThen))} e virou ${sNow<0?'backwardation':'contango'} de ${fmt(Math.abs(sNow))}.`:steeper?`A escada ficou <b>mais inclinada</b>: a diferença entre agora e 3 meses foi de ${fmtS(sThen)} para ${fmtS(sNow)} US$/t.`:`A escada ficou <b>menos inclinada</b>: a diferença entre agora e 3 meses foi de ${fmtS(sThen)} para ${fmtS(sNow)} US$/t.`}`; }
+    else $('#curveLead').textContent='';
+
     // ---- histórico 12 meses ----
     const Hs=S.slice(-250); const HW=Math.max($('#hist').clientWidth||800,600), HH=260, hl=56, hr=20, ht=16, hb=36;
     const vmin=Math.min(0,...Hs.map(x=>x.v)), vmax=Math.max(0,...Hs.map(x=>x.v)); const pad=(vmax-vmin)*0.1;
@@ -256,7 +290,7 @@
     h+=`<line x1="${hl}" x2="${HW-hr}" y1="${yH(0)}" y2="${yH(0)}" stroke="${css('--text-secondary')}" stroke-width="1.2"/>`;
     h+=`<path d="${line}" fill="none" stroke="${css('--text-primary')}" stroke-width="2" stroke-linejoin="round"/>`;
     const every=Math.ceil(Hs.length/8); Hs.forEach((x,i)=>{ if(i%every===0||i===Hs.length-1){ const [yy,mm]=x.d.split('-'); h+=`<text x="${xH(i)}" y="${HH-hb+18}" text-anchor="middle" fill="${css('--text-secondary')}">${MESES[+mm-1].slice(0,3)}/${yy.slice(2)}</text>`; }});
-    h+=`<text x="${hl+6}" y="${yH(0)-6}" fill="${css('--good')}" font-size="11" font-weight="600">contango ▲</text><text x="${hl+6}" y="${yH(0)+14}" fill="${css('--critical')}" font-size="11" font-weight="600">backwardation ▼</text>`;
+    h+=`<text x="${hl+6}" y="${ht+12}" fill="${css('--good')}" font-size="11" font-weight="600">▲ contango (futuro mais caro)</text><text x="${hl+6}" y="${HH-hb-6}" fill="${css('--critical')}" font-size="11" font-weight="600">▼ backwardation (agora mais caro)</text>`;
     const li=Hs.length-1; h+=`<circle cx="${xH(li)}" cy="${yH(Hs[li].v)}" r="5" fill="${regime==='bw'?css('--critical'):css('--good')}" stroke="${css('--surface-1')}" stroke-width="2"/>`;
     h+=`<line id="histX" x1="0" x2="0" y1="${ht}" y2="${HH-hb}" stroke="${css('--text-secondary')}" stroke-dasharray="2 3" style="display:none"/><rect x="${hl}" y="${ht}" width="${HW-hl-hr}" height="${HH-ht-hb}" fill="transparent"/>`;
     $('#hist').innerHTML=`<svg viewBox="0 0 ${HW} ${HH}" preserveAspectRatio="none" style="height:${HH}px">${h}</svg>`;
