@@ -55,9 +55,22 @@ footer.sx details{margin-top:8px} footer.sx summary{cursor:pointer;color:#fff;fo
 footer.sx details p{margin-top:8px;font-size:11.5px;opacity:.85;text-align:justify}
 footer.sx .copy{margin-top:12px;opacity:.7}
 
+/* exportação por caixa */
+.xwrap{position:absolute;top:12px;right:14px;display:flex;gap:6px;z-index:2}
+.xwrap .xbtn{position:static}
+.xnote{font-size:12px;color:var(--critical);margin-top:8px}
+.imghead{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:12px;color:var(--text-secondary)}
+.imghead img{height:16px;width:auto}
+.exporting .xwrap,.exporting .tip{display:none !important}
+section.exporting,.card.exporting{border-radius:0;box-shadow:none}
+section.exporting .printfoot,.card.exporting .printfoot{display:block}
+section.exporting .tablewrap,.card.exporting .tablewrap{max-height:none;overflow:visible}
+
 /* impressão / PDF */
 .printfoot img{height:12px;width:auto;vertical-align:middle;margin-right:8px}
 @media print{
+  body{padding:12mm 12mm 10mm}
+  .xwrap,.xnote,.imghead{display:none !important}
   .brandbar{display:flex !important;background:#fff !important;color:#000;border-bottom:2px solid var(--sx-navy);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .brandbar .in{padding:0 0 8px;max-width:none;margin:0}
   .brandbar img.white{display:none !important} .brandbar img.dark{display:block !important}
