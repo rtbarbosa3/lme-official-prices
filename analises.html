@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StoneX | Análises — carry, sazonalidade, estoques, câmbio e posicionamento</title>
+<style>
+  :root{
+    color-scheme: light;
+    --surface-0:#f6f7f9; --surface-1:#ffffff; --border:#e3e5e8;
+    --text-primary:#191919; --text-secondary:#666666; --grid:#ececec;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+    --good:#0aac23; --critical:#dc3c3d; --good-bg:#e9f8ec; --critical-bg:#fdecec; --neutral-bg:#f1f2f4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --surface-0:#111111; --surface-1:#191919; --border:#2c2c2c;
+      --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#2a2a2a;
+      --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+      --good-bg:#0f2a14; --critical-bg:#331414; --neutral-bg:#222;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--surface-0);color:var(--text-primary);font:15px/1.55 -apple-system,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
+  nav{display:flex;gap:6px;padding:14px 28px 0;max-width:1000px;margin:0 auto}
+  nav a{text-decoration:none;color:var(--text-secondary);padding:8px 14px;border-radius:8px 8px 0 0;border:1px solid transparent;font-size:14px}
+  nav a.on{background:var(--surface-1);border-color:var(--border);border-bottom-color:var(--surface-1);color:var(--text-primary);font-weight:600}
+  main{max-width:1000px;margin:0 auto;padding:0 28px 48px}
+  header{padding:22px 0 6px}
+  h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--text-secondary);font-size:14px;margin-top:6px}
+  .ctl{display:flex;align-items:center;gap:10px;margin:14px 0 18px;font-size:14px;color:var(--text-secondary);flex-wrap:wrap}
+  .ctl select,.ctl input,.params input,.params select{font:inherit;font-size:14.5px;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:7px 10px}
+  .params{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px;font-size:13px;color:var(--text-secondary)}
+  .params label{display:flex;flex-direction:column;gap:4px}
+  .params input{width:120px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{font:inherit;font-size:13px;padding:6px 11px;border:0;background:var(--surface-1);color:var(--text-secondary);cursor:pointer}
+  .seg button.on{background:var(--text-primary);color:var(--surface-1)}
+  section{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:18px;position:relative}
+  h2{margin:0 0 6px;font-size:19px;font-weight:700}
+  h3{margin:14px 0 6px;font-size:14.5px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+  .lead{color:var(--text-secondary);margin:0 0 14px}
+  .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .num{background:var(--surface-0);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .num .l{font-size:12.5px;color:var(--text-secondary)} .num .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px} .num .s{font-size:12.5px;color:var(--text-secondary)}
+  .num .v.up{color:var(--critical)} .num .v.dn{color:var(--good)}
+  .pill{display:inline-block;font-weight:700;font-size:13px;letter-spacing:.04em;padding:5px 12px;border-radius:999px;background:var(--neutral-bg);color:var(--text-secondary)}
+  .pill.ct{background:var(--good-bg);color:var(--good)} .pill.bw{background:var(--critical-bg);color:var(--critical)}
+  .big{font-size:18px;line-height:1.4;margin:0 0 14px}
+  svg{display:block;width:100%;height:auto;font:12px -apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{color:var(--text-secondary);font-weight:500;font-size:12px}
+  th:first-child,td:first-child{text-align:left}
+  td.up{color:var(--critical)} td.dn{color:var(--good)} tr.hl td{font-weight:700;background:var(--surface-0)}
+  .tablewrap{overflow:auto;max-height:420px}
+  .muted{color:var(--text-secondary);font-size:13px}
+  .tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:5;font-variant-numeric:tabular-nums}
+  .rel{position:relative}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:800px){.two{grid-template-columns:1fr}}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-secondary);margin:4px 0 6px}
+  .legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  .note{background:var(--surface-0);border-left:3px solid var(--s1);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin:12px 0 0}
+  .faq details{border-top:1px solid var(--border);padding:10px 0}
+  .faq summary{cursor:pointer;font-weight:600}
+  .faq p{margin:8px 0 0;font-size:14.5px}
+  footer{max-width:1000px;margin:0 auto;padding:0 28px 30px;color:var(--text-secondary);font-size:12.5px}
+  .err{background:#fff4e5;border:1px solid #f2a600;color:#5a3a00;padding:10px 12px;border-radius:8px;margin:12px 0}
+  .xbtn{position:absolute;top:14px;right:16px;font:12px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;color:var(--text-secondary);background:var(--surface-0);border:1px solid var(--border);border-radius:6px;padding:4px 9px;cursor:pointer}
+  .xbtn:hover{color:var(--text-primary);border-color:var(--text-secondary)}
+  .xall{font:13px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;margin-left:auto}
+  .printfoot{display:none;font-size:11px;color:#555;margin-top:10px;border-top:1px solid #ddd;padding-top:6px}
+  @media print{
+    @page{size:A4;margin:0}
+    body{background:#fff;color:#000;font-size:12px}
+    nav,.ctl,.xbtn,.xall,#err,footer,.tip,.params{display:none !important}
+    main{max-width:none;padding:0}
+    section{border:0;padding:0 0 10px;margin:0 0 10px;page-break-inside:avoid;break-inside:avoid}
+    body.print-one section:not(.print-target){display:none !important}
+    body.print-one header{display:none}
+    .printfoot{display:block}
+    .tablewrap{max-height:none;overflow:visible}
+    svg{max-height:95mm}
+  }
+</style>
+<link rel="stylesheet" href="assets/brand.css?v=20261207c">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="brandbar narrow"><div class="in"><img class="white" src="assets/stonex-logo-white.png" alt="StoneX"><img class="dark" src="assets/stonex-logo-dark.png" alt="StoneX"><div class="prod">Metais &amp; Câmbio</div><div class="right">LME Official Prices · PTAX</div></div></div>
+<nav><a href="simples.html">Visão simples</a><a href="index.html">Painel técnico</a><a href="dolar.html">Dólar</a><a href="analises.html" class="on">Análises</a></nav>
+<main>
+  <header>
+    <h1>Análises — carry, sazonalidade, estoques, câmbio e posicionamento</h1>
+    <div class="sub" id="sub">Carregando…</div>
+  </header>
+  <div id="err"></div>
+  <div class="ctl"><label for="metal">Metal</label><select id="metal"></select><span class="muted">Preços: médio entre Bid e Offer (LME Official). Histórico desde dez/2021.</span><button class="xall" id="xall">Exportar página em PDF</button></div>
+
+  <!-- 1 -->
+  <section id="s1">
+    <h2>1. Contango de equilíbrio — quanto o mercado paga para carregar o metal</h2>
+    <p class="lead">Quem compra o metal hoje, guarda no armazém e vende a prazo tem três custos: juros sobre o capital, aluguel do armazém e seguro. A soma é o <b>carry teórico</b> ("full carry"). O contango não costuma passar disso — se passasse, valeria comprar à vista, estocar e vender a prazo sem risco. Já a backwardation não tem piso: é o preço da escassez imediata.</p>
+    <div class="params">
+      <label>Juros em dólar (SOFR do dia + spread)<span style="display:flex;gap:6px;align-items:center"><input type="number" id="pSpread" value="1.5" step="0.25"> <span>p.p. sobre SOFR</span></span></label>
+      <label>Armazenagem (aluguel LME, US$/t por dia)<input type="number" id="pStor" value="0.60" step="0.05"></label>
+      <label>Seguro e handling (% a.a. sobre o valor)<input type="number" id="pIns" value="0.15" step="0.05"></label>
+      <label>Janela<span class="seg" id="seg1"><button data-v="250">12 m</button><button data-v="500" class="on">24 m</button><button data-v="9999">Tudo</button></span></label>
+    </div>
+    <div class="nums" id="n1"></div>
+    <p class="big" id="t1"></p>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Spread observado (3M − Cash)</span><span><i style="background:var(--s2)"></i>Carry teórico (teto do contango)</span><span><i style="background:var(--text-secondary)"></i>Zero: Cash = 3M</span></div>
+    <div class="rel"><div id="c1"></div><div class="tip" id="c1t"></div></div>
+    <div class="rel" style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Spread como % do carry teórico (100% = contango cheio; abaixo de zero = backwardation)</div><div id="c1b"></div><div class="tip" id="c1bt"></div></div>
+    <div class="note" id="note1"></div>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <h2>2. Sazonalidade e episódios de backwardation</h2>
+    <p class="lead">Há meses em que a curva costuma ficar mais inclinada? E quando a backwardation aparece, quanto tempo dura e até onde vai? A primeira pergunta ajuda a escolher a época de travar prazos; a segunda, a decidir se vale esperar um episódio passar.</p>
+    <div class="nums" id="n2"></div>
+    <div class="two">
+      <div>
+        <div class="muted" style="margin-bottom:4px">Spread 3M − Cash por mês do ano (mediana e faixa P25–P75, todo o histórico)</div>
+        <div class="rel"><div id="c2"></div><div class="tip" id="c2t"></div></div>
+      </div>
+      <div>
+        <div class="muted" style="margin-bottom:4px">Episódios de backwardation (5 pregões ou mais com Cash acima do 3M)</div>
+        <div class="tablewrap"><table id="tb2"></table></div>
+      </div>
+    </div>
+    <div class="rel" style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Spread 3M − Cash desde dez/2021 — episódios em vermelho</div><div id="c2b"></div><div class="tip" id="c2bt"></div></div>
+    <div class="note" id="note2"></div>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <h2>3. Estoques LME × spread</h2>
+    <p class="lead">O spread é, em boa parte, o termômetro do estoque disponível nos armazéns da LME. Estoque baixo tende a vir com backwardation (quem precisa do metal agora paga prêmio); estoque alto, com contango perto do carry cheio.</p>
+    <div class="nums" id="n3"></div>
+    <div class="legend"><span><i style="background:var(--s3)"></i>Estoque total LME (t, fechamento)</span></div>
+    <div class="rel"><div id="c3a"></div><div class="tip" id="c3at"></div></div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--s1)"></i>Spread 3M − Cash (US$/t)</span></div>
+    <div class="rel"><div id="c3b"></div><div class="tip" id="c3bt"></div></div>
+    <div class="two" style="margin-top:14px">
+      <div><div class="muted" style="margin-bottom:4px">Cada ponto é um pregão: estoque (eixo x) × spread (eixo y). Ponto laranja = hoje.</div><div class="rel"><div id="c3c"></div><div class="tip" id="c3ct"></div></div></div>
+      <div><div id="t3"></div></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section id="s7">
+    <h2>4. Hedge natural — a tonelada em reais oscila menos que o metal em dólar?</h2>
+    <p class="lead">Quando o metal cai em dólar e o dólar sobe (ou vice-versa), os dois movimentos se compensam em parte e o preço em reais fica mais estável. Essa correlação negativa é o "hedge natural" de quem compra ou vende metal no Brasil — e muda ao longo do tempo.</p>
+    <div class="nums" id="n7"></div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Metal em US$</span><span><i style="background:var(--s2)"></i>Dólar (PTAX)</span><span><i style="background:var(--text-primary)"></i>Metal em R$</span></div>
+    <div class="muted" style="margin-bottom:4px">Volatilidade anualizada dos retornos diários, janela móvel de 63 pregões (≈ 3 meses)</div>
+    <div class="rel"><div id="c7a"></div><div class="tip" id="c7at"></div></div>
+    <div class="muted" style="margin:12px 0 4px">Correlação móvel (63 pregões) entre o retorno do metal em dólar e o retorno do dólar — negativa = hedge natural funcionando</div>
+    <div class="rel"><div id="c7b"></div><div class="tip" id="c7bt"></div></div>
+    <div class="note" id="note7"></div>
+  </section>
+
+  <!-- 8 -->
+  <section id="s8">
+    <h2>5. Calculadora — quanto custa esperar?</h2>
+    <p class="lead">Compare duas formas de garantir o metal para uma data futura: <b>comprar a prazo</b> (preço da curva para o vencimento escolhido) ou <b>comprar hoje e carregar</b> (preço Cash mais o carry teórico da seção 1). Em reais, o dólar pode ficar travado (NDF teórico, pela paridade CDI × SOFR) ou em aberto.</p>
+    <div class="params">
+      <label>Volume (t)<input type="number" id="qLot" value="100" step="25" min="1"></label>
+      <label>Vencimento<select id="qTenor"></select></label>
+      <label>Dólar<select id="qFx"><option value="lock">travado hoje (NDF teórico)</option><option value="open">em aberto (PTAX de hoje)</option></select></label>
+    </div>
+    <div class="nums" id="n8"></div>
+    <div class="tablewrap"><table id="tb8"></table></div>
+    <div class="note" id="note8"></div>
+  </section>
+
+  <!-- 10 -->
+  <section id="s10">
+    <h2>6. Posicionamento — quem está comprado e quem está vendido (COTR)</h2>
+    <p class="lead">Toda semana a LME publica as posições abertas por tipo de participante. Fundos de investimento muito comprados costumam acompanhar altas de preço — e viram fonte de pressão vendedora quando desmontam. Comerciais (produtores, consumidores, tradings) carregam o lado oposto, em geral vendidos como hedge de estoque.</p>
+    <div class="nums" id="n10"></div>
+    <div class="legend"><span><i style="background:var(--s4)"></i>Fundos de investimento</span><span><i style="background:var(--s3)"></i>Comerciais</span><span><i style="background:var(--s1)"></i>Bancos e corretoras</span><span><i style="background:var(--s2)"></i>Outras inst. financeiras</span></div>
+    <div class="muted" style="margin-bottom:4px">Posição líquida (comprado − vendido), em lotes — relatórios semanais desde dez/2021</div>
+    <div class="rel"><div id="c10a"></div><div class="tip" id="c10at"></div></div>
+    <div class="muted" style="margin:12px 0 4px">Preço 3M (US$/t) nas mesmas datas, para comparar com o posicionamento dos fundos</div>
+    <div class="rel"><div id="c10b"></div><div class="tip" id="c10bt"></div></div>
+    <div class="two" style="margin-top:14px">
+      <div><div class="muted" style="margin-bottom:4px">Último relatório</div><div class="tablewrap"><table id="tb10"></table></div></div>
+      <div><div id="t10"></div></div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>Perguntas rápidas</h2>
+    <details><summary>Por que o contango tem teto e a backwardation não?</summary><p>Se o preço a prazo ficasse acima do preço à vista mais o custo de carregar, qualquer um com acesso a armazém e crédito compraria hoje, estocaria e venderia a prazo com lucro garantido — e essa arbitragem traria o contango de volta ao carry. No sentido contrário não há arbitragem equivalente: ninguém consegue "emprestar" metal do futuro para entregar hoje. Por isso a backwardation pode ir tão longe quanto a escassez exigir.</p></details>
+    <details><summary>De onde vêm os parâmetros do carry?</summary><p>Juros: SOFR do dia (base de dados do Fed de Nova York) mais um spread editável, que representa o custo de financiamento real de uma empresa. Armazenagem: aluguel diário dos armazéns LME, cujo teto publicado fica em torno de US$ 0,55–0,60 por tonelada por dia para os metais básicos. Seguro e handling: percentual anual sobre o valor da carga. Todos são editáveis na seção 1.</p></details>
+    <details><summary>Como ler o percentil?</summary><p>Percentil 90 significa que o valor de hoje é maior que 90% dos valores do período de comparação. Para o spread, um percentil baixo indica backwardation incomum; para o estoque, um percentil baixo indica estoque historicamente escasso.</p></details>
+    <details><summary>O que são as categorias do COTR?</summary><p>A LME classifica os participantes segundo a MiFID II: <i>investment firms or credit institutions</i> (bancos e corretoras, aqui "bancos e corretoras"), <i>investment funds</i> (fundos), <i>other financial institutions</i> (seguradoras, fundos de pensão e similares) e <i>commercial undertakings</i> (produtores, consumidores e tradings). As posições incluem o equivalente delta das opções; os totais de compra e venda podem não bater exatamente.</p></details>
+  </section>
+</main>
+<footer class="sx narrow"><div class="in"><img src="assets/stonex-logo-white.png" alt="StoneX"><p>Fontes: London Metal Exchange (Official Prices com 1 dia de atraso; Stocks Summary mensal; Commitments of Traders semanal), Banco Central do Brasil (PTAX — Olinda; CDI — SGS), Federal Reserve Bank of New York (SOFR).</p><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e suas entidades associadas e subsidiárias. As informações deste material foram obtidas de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Este conteúdo é informativo: não é recomendação de negociação, pesquisa de investimento ou oferta de compra ou venda de derivativos ou títulos, e não leva em conta objetivos, situação financeira ou necessidades específicas. Resultados passados não são indicativos de desempenho futuro.</p><details><summary>Aviso legal completo</summary><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e todas as suas entidades associadas e subsidiárias. A StoneX Group Inc. oferece serviços financeiros em todo o mundo por meio de suas subsidiárias, incluindo commodities físicas, títulos, derivativos OTC e negociados em bolsa, gestão de risco, pagamentos globais e produtos em moeda estrangeira, de acordo com a legislação aplicável nas jurisdições em que os serviços são prestados. O grupo de empresas StoneX somente negocia com clientes que satisfaçam os critérios de elegibilidade pertinentes à legislação aplicável a cada empresa específica dentro do grupo. O StoneX Banco de Câmbio é um Banco de Câmbio devidamente registrado no Banco Central do Brasil (“BACEN”) com licença para Banco de Câmbio (4573/2018). A StoneX não é responsável por qualquer redistribuição deste material por terceiros, ou quaisquer decisões comerciais tomadas por pessoas a partir deste material. As informações e/ou fatos contidos neste documento foram obtidos de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Estes materiais representam as opiniões, os pontos de vista e as projeções do autor, salvo se indicado o contrário, e não necessariamente refletem os pontos de vista e estratégias de negociação empregadas pela StoneX. Negociar swaps e derivativos OTC, derivativos negociados em bolsa e opções e títulos envolve riscos substanciais e não é recomendado para todos os investidores. Resultados financeiros passados não são necessariamente indicativos de desempenho futuro. As informações do presente documento não são uma recomendação para negociação nem pesquisa de investimento ou uma oferta de compra ou venda de quaisquer derivativos ou títulos. Elas não levam em conta os seus objetivos específicos de investimento, sua situação financeira ou suas necessidades, e não criam nenhuma obrigação vinculante, junto a nenhuma das empresas da StoneX Group Inc., de realizar qualquer tipo de transação com você. Flutuações nas taxas de câmbio podem ter efeitos adversos sobre o valor ou preço de determinados investimentos, ou sobre a renda derivada de tais investimentos. Os produtos e serviços aqui mencionados podem não estar disponíveis em todas as jurisdições. Reclamações devem ser direcionadas para a Ouvidoria através do e-mail ouvidoria@stonex.com ou através do telefone 0800 9424685 (2ª à 6ª das 9h às 18h). Nenhuma parte deste material pode ser copiada, fotocopiada ou duplicada, de maneira nenhuma, por meio nenhum, nem redistribuída sem o consentimento prévio, por escrito, da StoneX Group Inc.</p></details><div class="copy">© 2026 StoneX Group Inc. Todos os direitos reservados.</div></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="assets/export.js?v=20261207c"></script>
+<script>
+(async function(){
+  const $=s=>document.querySelector(s);
+  const fmt=(v,d=2)=>v==null||isNaN(v)?'–':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const fmtS=(v,d=2)=>v==null||isNaN(v)?'–':(v>0?'+':'')+fmt(v,d);
+  const fmtD=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const PT={Aluminium:'Alumínio',Copper:'Cobre',Zinc:'Zinco',Nickel:'Níquel',Lead:'Chumbo',Tin:'Estanho',Cobalt:'Cobalto','Aluminium Alloy':'Liga de alumínio',NASAAC:'NASAAC (liga)'};
+  const STOR={Aluminium:0.60,Copper:0.58,Zinc:0.56,Nickel:0.58,Lead:0.56,Tin:0.58,Cobalt:0.60,'Aluminium Alloy':0.58,NASAAC:0.58};
+  const LOT={Aluminium:25,Copper:25,Zinc:25,Nickel:6,Lead:25,Tin:5,Cobalt:1,'Aluminium Alloy':20,NASAAC:20};
+  async function loadCsv(path,embedId){ try{ const r=await fetch(path,{cache:'no-store'}); if(r.ok) return await r.text(); }catch(e){} const e=document.getElementById(embedId); return e?e.textContent.trim():null; }
+  const [lmeT,ptaxT,ratesT,stkT,cotrT]=await Promise.all([loadCsv('data/lme_official_prices.csv','lme-data'),loadCsv('data/ptax.csv','ptax-data'),loadCsv('data/rates.csv','rates-data'),loadCsv('data/lme_stocks.csv','stocks-data'),loadCsv('data/lme_cotr.csv','cotr-data')]);
+  if(!lmeT){ $('#err').innerHTML='<div class="err">Não foi possível carregar data/lme_official_prices.csv.</div>'; return; }
+  const parse=t=>{const L=t.split(/\r?\n/).filter(Boolean);const h=L[0].split(',');return L.slice(1).map(l=>{const c=l.split(',');const o={};h.forEach((k,i)=>o[k]=c[i]);return o;});};
+
+  // ---- preços LME: mid por metal/tenor/data ----
+  const PX={}; // PX[metal][tenor][date] = {b,o}
+  for(const l of lmeT.split(/\r?\n/).slice(1)){ if(!l) continue; const [date,metal,tenor,side,p]=l.split(','); const m=(PX[metal]??={}); const t=(m[tenor]??={}); const o=(t[date]??={}); o[side==='Bid'?'b':'o']=+p; }
+  const mid=(m,t,d)=>{const x=PX[m]&&PX[m][t]&&PX[m][t][d]; return x&&x.b!=null&&x.o!=null?(x.b+x.o)/2:(x?(x.o??x.b):null)};
+  const offer=(m,t,d)=>{const x=PX[m]&&PX[m][t]&&PX[m][t][d]; return x?(x.o??x.b):null};
+  const METALS=Object.keys(PX).filter(m=>PX[m]['3-month']).sort((a,b)=>(a==='Aluminium'?-1:b==='Aluminium'?1:a.localeCompare(b)));
+  const sel=$('#metal'); METALS.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=PT[m]||m;sel.appendChild(o)});
+  let metal=localStorage.getItem('an_metal'); if(!METALS.includes(metal)) metal='Aluminium'; sel.value=metal;
+  const datesOf=m=>Object.keys(PX[m]['Cash']).filter(d=>PX[m]['3-month'][d]).sort();
+
+  // ---- câmbio e juros ----
+  const P=ptaxT?parse(ptaxT).map(r=>({d:r.date,v:+r.ptax_venda})).sort((a,b)=>a.d<b.d?-1:1):[]; const PD=P.map(x=>x.d);
+  const idxLE=(arr,d)=>{let lo=0,hi=arr.length-1,a=-1;while(lo<=hi){const m=(lo+hi)>>1;if(arr[m]<=d){a=m;lo=m+1}else hi=m-1}return a;};
+  const ptaxOn=d=>{const i=idxLE(PD,d);return i>=0?P[i].v:null};
+  const R={}; const RD=[]; if(ratesT) parse(ratesT).forEach(r=>{R[r.date]=r;RD.push(r.date)}); RD.sort();
+  const rateOn=(d,key)=>{for(let i=idxLE(RD,d);i>=0;i--){const v=R[RD[i]][key];if(v!==''&&v!=null) return +v;} return null;};
+  // ---- estoques ----
+  const STK={}; if(stkT) parse(stkT).forEach(r=>{(STK[r.metal]??={})[r.date]=+r.closing_stock_t});
+  // ---- COTR ----
+  const COTR={}; if(cotrT) parse(cotrT).forEach(r=>{((COTR[r.metal]??={})[r.report_date]??={})[r.category]={L:+r.long_lots,S:+r.short_lots,n:+r.participants}});
+
+  // ---- utilitários ----
+  const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
+  const sd=xs=>{if(xs.length<2)return null;const m=mean(xs);return Math.sqrt(xs.reduce((a,b)=>a+(b-m)**2,0)/(xs.length-1))};
+  const corr=(xs,ys)=>{const n=Math.min(xs.length,ys.length);if(n<3)return null;const mx=mean(xs),my=mean(ys);let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2}return sxx&&syy?sxy/Math.sqrt(sxx*syy):null};
+  const q=(sorted,p)=>{const i=(sorted.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo)};
+  const pctl=(arr,v)=>arr.length?arr.filter(x=>x<=v).length/arr.length*100:null;
+  const addDays=(d,n)=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x};
+  const addMonths=(d,n)=>{const x=new Date(d);x.setUTCMonth(x.getUTCMonth()+n);return x};
+  const thirdWed=(y,m)=>{const d=new Date(Date.UTC(y,m,1));const off=(3-d.getUTCDay()+7)%7;return new Date(Date.UTC(y,m,1+off+14))};
+  const promptDate=(iso,tenor)=>{const d=new Date(iso+'T00:00:00Z'); if(tenor==='Cash') return addDays(d,2); if(tenor==='3-month') return addMonths(d,3); if(tenor==='15-month') return addMonths(d,15); const m=/^Dec-(\d\d)$/.exec(tenor); if(m) return thirdWed(2000+ +m[1],11); return d;};
+  const tenorLabel=t=>t==='Cash'?'Cash':t==='3-month'?'3 meses':t==='15-month'?'15 meses':t.replace('Dec-','Dez/');
+  const HOL=new Set(['2025-01-01','2025-03-03','2025-03-04','2025-04-18','2025-04-21','2025-05-01','2025-06-19','2025-09-07','2025-10-12','2025-11-02','2025-11-15','2025-11-20','2025-12-25','2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25','2028-01-01','2028-02-28','2028-02-29','2028-04-14','2028-04-21','2028-05-01','2028-06-15','2028-09-07','2028-10-12','2028-11-02','2028-11-15','2028-11-20','2028-12-25','2029-01-01','2029-02-12','2029-02-13','2029-03-30','2029-04-21','2029-05-01','2029-05-31','2029-09-07','2029-10-12','2029-11-02','2029-11-15','2029-11-20','2029-12-25']);
+  const iso=x=>x.toISOString().slice(0,10);
+  const bizDays=(a,b)=>{let n=0;for(let x=addDays(a,1);x<=b;x=addDays(x,1)){const w=x.getUTCDay();if(w>0&&w<6&&!HOL.has(iso(x)))n++;}return n;};
+  const monthLab=d=>{const [y,m]=d.split('-');return `${MES[+m-1]}/${y.slice(2)}`};
+
+  // ---- gráfico de linhas genérico ----
+  function lineChart(elId,tipId,{series,labels,yFmt=v=>fmt(v,0),h=260,bands=[],zero=false,tipFn,xEvery,hlines=[],spans=[]}){
+    const el=$('#'+elId); const W=Math.max(el.clientWidth||800,500), H=h, l=62, r=series.some(s=>s.name)?14+Math.max(...series.map(s=>(s.name||'').length))*6.6:24, t=16, b=36; const n=labels.length;
+    const ys=series.flatMap(s=>s.data.filter(v=>v!=null)); bands.forEach(bd=>ys.push(bd.y0,bd.y1)); hlines.forEach(hl=>ys.push(hl.y)); if(zero) ys.push(0);
+    let y0=Math.min(...ys), y1=Math.max(...ys); if(!isFinite(y0)){y0=0;y1=1} const pad=(y1-y0)*0.08||1; y0-=pad; y1+=pad;
+    const x=i=>l+i*(W-l-r)/(n-1||1), y=v=>t+(y1-v)/(y1-y0)*(H-t-b);
+    const span=y1-y0, raw=span/5, mag=Math.pow(10,Math.floor(Math.log10(raw))), step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw);
+    let g=''; spans.forEach(sp=>{g+=`<rect x="${x(sp.i0)}" y="${t}" width="${Math.max(1.5,x(sp.i1)-x(sp.i0))}" height="${H-t-b}" fill="${sp.color||css('--critical')}" opacity=".13"/>`});
+    bands.forEach(bd=>{g+=`<rect x="${l}" y="${y(bd.y1)}" width="${W-l-r}" height="${Math.max(0,y(bd.y0)-y(bd.y1))}" fill="${css('--text-secondary')}" opacity=".1"/>`});
+    for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step) g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--grid')}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${yFmt(v)}</text>`;
+    if(zero&&y0<0&&y1>0) g+=`<line x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--text-secondary')}" stroke-dasharray="3 3"/>`;
+    hlines.forEach(hl=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y(hl.y)}" y2="${y(hl.y)}" stroke="${hl.color||css('--text-secondary')}" stroke-width="1.5" stroke-dasharray="6 4"/>`;if(hl.label)g+=`<text x="${l+6}" y="${y(hl.y)-4}" fill="${hl.color||css('--text-secondary')}" font-size="11">${hl.label}</text>`});
+    const every=xEvery||Math.max(1,Math.ceil(n/8)); labels.forEach((lb,i)=>{if((i%every===0&&n-1-i>=every/2)||i===n-1) g+=`<text x="${x(i)}" y="${H-b+18}" text-anchor="middle" fill="${css('--text-secondary')}">${lb}</text>`});
+    const ends=[];
+    series.forEach(s=>{const pts=s.data.map((v,i)=>v==null?null:[x(i),y(v)]);let d='',pen=false;pts.forEach(p=>{if(!p){pen=false;return}d+=(pen?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);pen=true});g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2}" stroke-linejoin="round" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`;if(n<=14)pts.forEach(p=>{if(p)g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${s.color}" stroke="${css('--surface-1')}" stroke-width="2"/>`});const lp=[...pts].reverse().find(Boolean);if(lp&&s.name)ends.push({x:lp[0],y:lp[1],l:s.name,c:s.color});});
+    ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<13)ends[i].y=ends[i-1].y+13;ends.forEach(e=>{g+=`<text x="${e.x+7}" y="${e.y+4}" fill="${e.c}" font-weight="700" font-size="11.5">${e.l}</text>`});
+    g+=`<line id="${elId}-x" x1="0" x2="0" y1="${t}" y2="${H-b}" stroke="${css('--text-secondary')}" stroke-dasharray="2 3" style="display:none"/><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" fill="transparent"/>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${g}</svg>`;
+    if(!tipId) return; const svg=el.querySelector('svg'), tip=$('#'+tipId), xl=$('#'+elId+'-x');
+    svg.onmousemove=ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX-rc.left)*W/rc.width;let i=Math.round((px-l)/((W-l-r)/(n-1||1)));i=Math.max(0,Math.min(n-1,i));xl.setAttribute('x1',x(i));xl.setAttribute('x2',x(i));xl.style.display='';tip.innerHTML=tipFn?tipFn(i):`<b>${labels[i]}</b>`+series.map(s=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${s.color};vertical-align:middle;margin-right:5px"></i>${s.name||''}</span><span>${yFmt(s.data[i])}</span></div>`).join('');tip.style.display='block';const ex=ev.clientX-el.getBoundingClientRect().left;tip.style.left=(ex+14+tip.offsetWidth>el.clientWidth?ex-tip.offsetWidth-10:ex+14)+'px';tip.style.top=(ev.clientY-el.getBoundingClientRect().top-10)+'px';};
+    svg.onmouseleave=()=>{tip.style.display='none';xl.style.display='none'};
+  }
+  // ---- gráfico de faixa por categoria (sazonalidade) ----
+  function rangeChart(elId,tipId,{cats,med,lo,hi,yFmt=v=>fmt(v,0),h=260,hl}){
+    const el=$('#'+elId); const W=Math.max(el.clientWidth||460,320), H=h, l=58, r=14, t=16, b=34; const n=cats.length;
+    const ys=[...med,...lo,...hi,0]; let y0=Math.min(...ys), y1=Math.max(...ys); const pad=(y1-y0)*0.1||1; y0-=pad; y1+=pad;
+    const bw=(W-l-r)/n, x=i=>l+bw*(i+0.5), y=v=>t+(y1-v)/(y1-y0)*(H-t-b);
+    const span=y1-y0, raw=span/5, mag=Math.pow(10,Math.floor(Math.log10(raw))), step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw);
+    let g=''; for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step) g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--grid')}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${yFmt(v)}</text>`;
+    if(y0<0&&y1>0) g+=`<line x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--text-secondary')}" stroke-dasharray="3 3"/>`;
+    cats.forEach((c,i)=>{const cur=hl===i; g+=`<rect x="${x(i)-bw*0.3}" y="${y(hi[i])}" width="${bw*0.6}" height="${Math.max(1,y(lo[i])-y(hi[i]))}" rx="3" fill="${cur?css('--s2'):css('--s1')}" opacity=".28"/><line x1="${x(i)-bw*0.3}" x2="${x(i)+bw*0.3}" y1="${y(med[i])}" y2="${y(med[i])}" stroke="${cur?css('--s2'):css('--s1')}" stroke-width="3"/><text x="${x(i)}" y="${H-b+18}" text-anchor="middle" fill="${cur?css('--text-primary'):css('--text-secondary')}" font-weight="${cur?700:400}">${c}</text>`;});
+    g+=`<rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" fill="transparent"/>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${g}</svg>`;
+    const svg=el.querySelector('svg'), tip=$('#'+tipId);
+    svg.onmousemove=ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX-rc.left)*W/rc.width;let i=Math.floor((px-l)/bw);i=Math.max(0,Math.min(n-1,i));tip.innerHTML=`<b>${cats[i]}</b><br>mediana ${yFmt(med[i])}<br>P25 ${yFmt(lo[i])} · P75 ${yFmt(hi[i])}`;tip.style.display='block';const ex=ev.clientX-el.getBoundingClientRect().left;tip.style.left=(ex+14+tip.offsetWidth>el.clientWidth?ex-tip.offsetWidth-10:ex+14)+'px';tip.style.top=(ev.clientY-el.getBoundingClientRect().top-10)+'px';};
+    svg.onmouseleave=()=>{tip.style.display='none'};
+  }
+  // ---- dispersão ----
+  function scatterChart(elId,tipId,{pts,xFmt=v=>fmt(v,0),yFmt=v=>fmt(v,0),h=280,cur,fit}){
+    const el=$('#'+elId); const W=Math.max(el.clientWidth||460,320), H=h, l=62, r=16, t=16, b=38;
+    const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y); let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys); const px=(x1-x0)*0.06||1, py=(y1-y0)*0.08||1; x0-=px;x1+=px;y0-=py;y1+=py;
+    const x=v=>l+(v-x0)/(x1-x0)*(W-l-r), y=v=>t+(y1-v)/(y1-y0)*(H-t-b);
+    const tick=(a,bb)=>{const raw=(bb-a)/5,mag=Math.pow(10,Math.floor(Math.log10(raw)));return [1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw)};
+    const sx=tick(x0,x1), sy=tick(y0,y1); let g='';
+    for(let v=Math.ceil(y0/sy)*sy;v<=y1;v+=sy) g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--grid')}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${yFmt(v)}</text>`;
+    for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx) g+=`<text x="${x(v)}" y="${H-b+18}" text-anchor="middle" fill="${css('--text-secondary')}">${xFmt(v)}</text>`;
+    if(y0<0&&y1>0) g+=`<line x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--text-secondary')}" stroke-dasharray="3 3"/>`;
+    pts.forEach(p=>{g+=`<circle cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="3" fill="${p.c||css('--s1')}" opacity=".45"/>`});
+    if(fit){ const xa=x0+px, xb=x1-px; g+=`<line x1="${x(xa)}" y1="${y(fit.a+fit.b*xa)}" x2="${x(xb)}" y2="${y(fit.a+fit.b*xb)}" stroke="${css('--text-secondary')}" stroke-width="1.5" stroke-dasharray="6 4"/>`; }
+    if(cur) g+=`<circle cx="${x(cur.x)}" cy="${y(cur.y)}" r="8" fill="${css('--s2')}" stroke="${css('--surface-1')}" stroke-width="3"/><text x="${x(cur.x)+11}" y="${y(cur.y)+4}" font-weight="700" fill="${css('--text-primary')}">hoje</text>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${g}</svg>`;
+    const svg=el.querySelector('svg'), tip=$('#'+tipId);
+    svg.onmousemove=ev=>{const rc=svg.getBoundingClientRect();const mx=(ev.clientX-rc.left)*W/rc.width,my=(ev.clientY-rc.top)*H/rc.height;let best=null,bd=1e9;pts.forEach(p=>{const d=(x(p.x)-mx)**2+(y(p.y)-my)**2;if(d<bd){bd=d;best=p}});if(!best||bd>400){tip.style.display='none';return}tip.innerHTML=`<b>${best.l||''}</b><br>${xFmt(best.x)} · ${yFmt(best.y)}`;tip.style.display='block';const ex=ev.clientX-el.getBoundingClientRect().left;tip.style.left=(ex+14+tip.offsetWidth>el.clientWidth?ex-tip.offsetWidth-10:ex+14)+'px';tip.style.top=(ev.clientY-el.getBoundingClientRect().top-10)+'px';};
+    svg.onmouseleave=()=>{tip.style.display='none'};
+  }
+  const kf=v=>Math.abs(v)>=10000?fmt(v/1000,0)+'k':fmt(v,0);
+  const num=(l,v,s,cls='')=>`<div class="num"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="s">${s||''}</div></div>`;
+
+  // ======================= estado =======================
+  const st={win:500};
+  $('#seg1').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#seg1').children].forEach(x=>x.classList.toggle('on',x===b));st.win=+b.dataset.v;sec1();};
+  ['pSpread','pStor','pIns'].forEach(id=>$('#'+id).oninput=()=>{sec1();sec8();});
+  sel.onchange=()=>{metal=sel.value;localStorage.setItem('an_metal',metal);$('#pStor').value=STOR[metal]??0.58;renderAll();};
+  $('#pStor').value=STOR[metal]??0.58;
+
+  function spreadSeries(m){ return datesOf(m).map(d=>{const c=mid(m,'Cash',d),t=mid(m,'3-month',d);return c!=null&&t!=null?{d,c,t,s:t-c}:null}).filter(Boolean); }
+  function carry(m,d,c,days){ const sofr=rateOn(d,'sofr')??4; const r=(sofr+(+$('#pSpread').value||0))/100; const stor=+$('#pStor').value||0; const ins=(+$('#pIns').value||0)/100; return {fin:c*r*days/360, stor:stor*days, ins:c*ins*days/365, sofr, get total(){return this.fin+this.stor+this.ins}}; }
+
+  // ======================= 1. carry =======================
+  function sec1(){
+    const S=spreadSeries(metal); const last=S.at(-1); const name=PT[metal]||metal;
+    const rows=S.map(x=>{const days=Math.max(1,(promptDate(x.d,'3-month')-promptDate(x.d,'Cash'))/864e5);const k=carry(metal,x.d,x.c,days);return {...x,days,k:k.total,fin:k.fin,stor:k.stor,ins:k.ins,sofr:k.sofr,ratio:x.s/k.total*100}});
+    const cur=rows.at(-1); const w=rows.slice(-st.win); const lab=w.map(x=>monthLab(x.d));
+    const regime=cur.s<0?'bw':cur.ratio>=70?'full':'ct';
+    $('#n1').innerHTML=num(`Spread 3M − Cash (${fmtD(cur.d)})`,`${fmtS(cur.s,1)}`,'US$/t · '+(cur.s<0?'backwardation':'contango'),cur.s<0?'up':'dn')
+      +num(`Carry teórico (${Math.round(cur.days)} dias)`,`${fmt(cur.k,1)}`,`US$/t · juros ${fmt(cur.fin,0)} + armazém ${fmt(cur.stor,0)} + seguro ${fmt(cur.ins,0)}`)
+      +num('Spread ÷ carry',`${fmt(cur.ratio,0)}%`,cur.ratio>=100?'acima do carry cheio':cur.ratio>=0?'do carry cheio':'negativo: backwardation')
+      +num('Juros usados',`${fmt(cur.sofr+(+$('#pSpread').value||0),2)}%`,`SOFR ${fmt(cur.sofr,2)}% + ${fmt(+$('#pSpread').value||0,2)} p.p.`);
+    const aa=cur.s/cur.c*365/cur.days*100;
+    $('#t1').innerHTML=regime==='bw'
+      ?`<span class="pill bw">BACKWARDATION</span> O ${name} para 3 meses está <b>US$ ${fmt(-cur.s,0)}/t abaixo</b> do Cash. Comprar a prazo sai mais barato que comprar hoje e carregar — a diferença contra o carry teórico é de <b>US$ ${fmt(cur.k-cur.s,0)}/t</b> (${fmt(cur.k-cur.s>0?(cur.k-cur.s)/cur.c*100:0,1)}% do preço).`
+      :regime==='full'?`<span class="pill ct">CONTANGO CHEIO</span> O contango de US$ ${fmt(cur.s,0)}/t cobre ${fmt(cur.ratio,0)}% do custo teórico de carregar. O mercado está "pagando para estocar": sinal de oferta folgada. Equivale a ${fmt(aa,1)}% a.a. sobre o preço.`
+      :`<span class="pill ct">CONTANGO PARCIAL</span> O contango de US$ ${fmt(cur.s,0)}/t cobre só ${fmt(cur.ratio,0)}% do carry teórico (US$ ${fmt(cur.k,0)}/t). Comprar a prazo ainda sai mais barato do que estocar por conta própria, mas o mercado não está folgado. Equivale a ${fmt(aa,1)}% a.a.`;
+    lineChart('c1','c1t',{series:[{name:'spread 3M−Cash',data:w.map(x=>x.s),color:css('--s1')},{name:'carry teórico',data:w.map(x=>x.k),color:css('--s2'),dash:'5 4'}],labels:lab,yFmt:v=>fmt(v,0),h:270,zero:true,xEvery:Math.ceil(w.length/10),tipFn:i=>`<b>${fmtD(w[i].d)}</b><br>spread ${fmtS(w[i].s,2)} US$/t (${fmt(w[i].ratio,0)}% do carry)<br>carry teórico ${fmt(w[i].k,1)} · SOFR ${fmt(w[i].sofr,2)}%<br>Cash ${fmt(w[i].c,2)} · 3M ${fmt(w[i].t,2)}`});
+    const rs=w.map(x=>x.ratio);
+    lineChart('c1b','c1bt',{series:[{name:'% do carry',data:rs,color:css('--s4')}],labels:lab,yFmt:v=>fmt(v,0)+'%',h:200,zero:true,hlines:[{y:100,label:'100% = carry cheio',color:css('--s2')}],xEvery:Math.ceil(w.length/10),tipFn:i=>`<b>${fmtD(w[i].d)}</b><br>${fmt(w[i].ratio,0)}% do carry teórico`});
+    const sorted=[...rows.map(x=>x.ratio)].sort((a,b)=>a-b); const share=rows.filter(x=>x.ratio>=50).length/rows.length*100, shareBw=rows.filter(x=>x.s<0).length/rows.length*100;
+    $('#note1').innerHTML=`<b>Leitura.</b> Desde ${fmtD(rows[0].d)}, o ${name} passou <b>${fmt(share,0)}%</b> dos pregões com contango de pelo menos metade do carry (oferta folgada) e <b>${fmt(shareBw,0)}%</b> em backwardation. A mediana histórica é ${fmt(q(sorted,.5),0)}% do carry; hoje está em ${fmt(cur.ratio,0)}% (percentil ${fmt(pctl(sorted,cur.ratio),0)}). O carry usa o prazo real entre os prompts Cash e 3 meses (${cur.days} dias corridos) e a SOFR de cada data.`;
+  }
+
+  // ======================= 2. sazonalidade e episódios =======================
+  function sec2(){
+    const S=spreadSeries(metal); const name=PT[metal]||metal; const cur=S.at(-1);
+    const bym=Array.from({length:12},()=>[]); S.forEach(x=>bym[+x.d.slice(5,7)-1].push(x.s));
+    const med=[],lo=[],hi=[]; bym.forEach(v=>{const s=[...v].sort((a,b)=>a-b);med.push(s.length?q(s,.5):0);lo.push(s.length?q(s,.25):0);hi.push(s.length?q(s,.75):0)});
+    const curM=+cur.d.slice(5,7)-1;
+    rangeChart('c2','c2t',{cats:MES.map(m=>m.toUpperCase()),med,lo,hi,yFmt:v=>fmt(v,0),h:270,hl:curM});
+    // episódios
+    const eps=[]; let e=null;
+    S.forEach((x,i)=>{ if(x.s<0){ if(!e) e={i0:i,vals:[]}; e.vals.push(x.s); e.i1=i; } else { if(e&&e.vals.length>=5) eps.push(e); e=null; } });
+    if(e&&e.vals.length>=5){e.open=true;eps.push(e);}
+    const ongoing=eps.find(x=>x.open);
+    const allS=[...S.map(x=>x.s)].sort((a,b)=>a-b); const y=S.slice(-250).map(x=>x.s).sort((a,b)=>a-b);
+    const dur=eps.map(x=>x.vals.length), depth=eps.map(x=>Math.min(...x.vals));
+    $('#n2').innerHTML=num('Pregões em backwardation',`${fmt(S.filter(x=>x.s<0).length/S.length*100,0)}%`,`de ${S.length} pregões desde ${fmtD(S[0].d)}`)
+      +num('Episódios (≥ 5 pregões)',`${eps.length}`,eps.length?`duração mediana ${fmt(q([...dur].sort((a,b)=>a-b),.5),0)} pregões · máx ${Math.max(...dur)}`:'nenhum')
+      +num('Backwardation mais funda',eps.length?`${fmt(Math.min(...depth),0)}`:'–',eps.length?(()=>{const e=eps[depth.indexOf(Math.min(...depth))];const j=e.i0+e.vals.indexOf(Math.min(...e.vals));return `US$/t · em ${fmtD(S[j].d)}`})():'')
+      +num('Spread hoje vs histórico',`P${fmt(pctl(allS,cur.s),0)}`,`percentil desde 2021 · P${fmt(pctl(y,cur.s),0)} nos últimos 12 m`);
+    const rowsHtml=eps.slice().reverse().map(x=>{const d0=S[x.i0].d,d1=S[x.i1].d;const mn=Math.min(...x.vals);return `<tr class="${x.open?'hl':''}"><td>${fmtD(d0)}</td><td>${x.open?'em curso':fmtD(d1)}</td><td>${x.vals.length}</td><td class="up">${fmt(mn,0)}</td><td>${fmt(mean(x.vals),0)}</td></tr>`}).join('');
+    $('#tb2').innerHTML=`<tr><th>Início</th><th>Fim</th><th>Pregões</th><th>Mínimo (US$/t)</th><th>Média</th></tr>`+(rowsHtml||'<tr><td colspan="5" class="muted">Sem episódios no período.</td></tr>');
+    const lab=S.map(x=>monthLab(x.d));
+    lineChart('c2b','c2bt',{series:[{name:'spread',data:S.map(x=>x.s),color:css('--s1'),w:1.5}],labels:lab,yFmt:v=>fmt(v,0),h:230,zero:true,xEvery:Math.ceil(S.length/12),spans:eps.map(x=>({i0:x.i0,i1:x.i1})),tipFn:i=>`<b>${fmtD(S[i].d)}</b><br>spread ${fmtS(S[i].s,2)} US$/t<br>Cash ${fmt(S[i].c,2)} · 3M ${fmt(S[i].t,2)}`});
+    const best=med.indexOf(Math.max(...med)), worst=med.indexOf(Math.min(...med));
+    $('#note2').innerHTML=`<b>Leitura.</b> No histórico, o contango do ${name} costuma ser mais largo em <b>${MESES[best]}</b> (mediana ${fmtS(med[best],0)} US$/t) e mais apertado em <b>${MESES[worst]}</b> (${fmtS(med[worst],0)}). `+(ongoing?`O episódio atual começou em ${fmtD(S[ongoing.i0].d)}, já dura ${ongoing.vals.length} pregões e chegou a ${fmt(Math.min(...ongoing.vals),0)} US$/t; os episódios anteriores duraram em mediana ${eps.length>1?fmt(q([...dur].sort((a,b)=>a-b),.5),0):'–'} pregões.`:`Não há episódio de backwardation em curso.`)+` Sazonalidade é tendência, não regra: cinco anos de dados incluem o choque de 2022 e o aperto de 2026.`;
+  }
+
+  // ======================= 3. estoques =======================
+  function sec3(){
+    const name=PT[metal]||metal; const K=STK[metal]||{}; const kd=Object.keys(K).sort();
+    if(!kd.length){ $('#n3').innerHTML='<div class="muted">Sem série de estoques para este metal.</div>'; ['c3a','c3b','c3c'].forEach(id=>$('#'+id).innerHTML=''); $('#t3').innerHTML=''; return; }
+    const S=spreadSeries(metal); const sMap={}; S.forEach(x=>sMap[x.d]=x.s);
+    const lastK=kd.at(-1), curK=K[lastK]; const kv=kd.map(d=>K[d]); const sortedK=[...kv].sort((a,b)=>a-b);
+    const ago=n=>{const d=kd[kd.length-1-n];return d?K[d]:null}; const k21=ago(21), k250=ago(250);
+    $('#n3').innerHTML=num(`Estoque LME (${fmtD(lastK)})`,`${fmt(curK,0)} t`,`fechamento · ${curK<=sortedK[0]?'mínimo desde 2021':curK>=sortedK.at(-1)?'máximo desde 2021':'percentil P'+fmt(pctl(sortedK,curK),0)+' desde 2021'}`)
+      +num('Variação 1 mês',k21?`${fmtS((curK/k21-1)*100,1)}%`:'–',k21?`${fmtS(curK-k21,0)} t`:'', k21&&curK<k21?'up':'dn')
+      +num('Variação 12 meses',k250?`${fmtS((curK/k250-1)*100,1)}%`:'–',k250?`${fmtS(curK-k250,0)} t`:'', k250&&curK<k250?'up':'dn')
+      +num('Mín · máx desde 2021',`${kf(sortedK[0])} · ${kf(sortedK.at(-1))}`,'toneladas');
+    const lab=kd.map(monthLab);
+    lineChart('c3a','c3at',{series:[{name:'estoque',data:kv,color:css('--s3')}],labels:lab,yFmt:kf,h:220,xEvery:Math.ceil(kd.length/12),tipFn:i=>`<b>${fmtD(kd[i])}</b><br>${fmt(kv[i],0)} t`});
+    const sv=kd.map(d=>sMap[d]??null);
+    lineChart('c3b','c3bt',{series:[{name:'spread',data:sv,color:css('--s1')}],labels:lab,yFmt:v=>fmt(v,0),h:220,zero:true,xEvery:Math.ceil(kd.length/12),tipFn:i=>`<b>${fmtD(kd[i])}</b><br>spread ${sv[i]==null?'–':fmtS(sv[i],2)} US$/t`});
+    const pts=kd.filter(d=>sMap[d]!=null).map(d=>({x:K[d],y:sMap[d],l:fmtD(d)})); const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y); const c=corr(xs,ys);
+    const b=c!=null?c*sd(ys)/sd(xs):0, a=mean(ys)-b*mean(xs);
+    const curS=S.at(-1); scatterChart('c3c','c3ct',{pts,xFmt:v=>kf(v)+' t',yFmt:v=>fmt(v,0),h:280,cur:{x:curK,y:curS.s},fit:c!=null?{a,b}:null});
+    const lowStock=pts.filter(p=>p.x<=q([...xs].sort((a,b)=>a-b),.25)), hiStock=pts.filter(p=>p.x>=q([...xs].sort((a,b)=>a-b),.75));
+    $('#t3').innerHTML=`<p class="big" style="font-size:16px">Correlação estoque × spread: <b>${fmt(c,2)}</b> (${Math.abs(c)>=.5?'forte':Math.abs(c)>=.3?'moderada':'fraca'}).</p>
+      <p class="muted">Com estoque no quarto mais baixo da história (abaixo de ${kf(q([...xs].sort((a,b)=>a-b),.25))} t), o spread médio foi <b>${fmtS(mean(lowStock.map(p=>p.y)),0)} US$/t</b> e ${fmt(lowStock.filter(p=>p.y<0).length/lowStock.length*100,0)}% dos pregões estavam em backwardation. No quarto mais alto (acima de ${kf(q([...xs].sort((a,b)=>a-b),.75))} t), a média foi <b>${fmtS(mean(hiStock.map(p=>p.y)),0)} US$/t</b> e ${fmt(hiStock.filter(p=>p.y<0).length/hiStock.length*100,0)}% em backwardation.</p>
+      <p class="muted">Pela reta ajustada, o estoque de hoje (${kf(curK)} t) "explicaria" um spread de ${fmtS(a+b*curK,0)} US$/t; o observado é ${fmtS(curS.s,0)}. ${Math.abs(curS.s-(a+b*curK))>30?'A diferença mostra que o spread não é só estoque: expectativa de retirada de warrants, concentração de posições e custo de financiamento também pesam.':'Os dois estão alinhados.'}</p>
+      <p class="muted">Estoque = fechamento diário do relatório mensal <i>Stocks Summary</i> da LME (dezembro/2025 não está no histórico publicado).</p>`;
+  }
+
+  // ======================= 7. hedge natural =======================
+  function sec7(){
+    const name=PT[metal]||metal; if(!P.length){ $('#n7').innerHTML='<div class="muted">Sem PTAX na base.</div>'; return; }
+    const ds=datesOf(metal).filter(d=>ptaxOn(d)!=null&&mid(metal,'Cash',d)!=null);
+    const px=ds.map(d=>mid(metal,'Cash',d)), fx=ds.map(d=>ptaxOn(d)), br=px.map((v,i)=>v*fx[i]);
+    const ret=a=>a.map((v,i)=>i?Math.log(v/a[i-1]):null); const rM=ret(px), rF=ret(fx), rB=ret(br);
+    const W=63, ann=Math.sqrt(252);
+    const roll=(arr,f)=>arr.map((_,i)=>i<W?null:f(arr.slice(i-W+1,i+1).filter(v=>v!=null)));
+    const vM=roll(rM,a=>sd(a)*ann*100), vF=roll(rF,a=>sd(a)*ann*100), vB=roll(rB,a=>sd(a)*ann*100);
+    const cR=rM.map((_,i)=>i<W?null:corr(rM.slice(i-W+1,i+1),rF.slice(i-W+1,i+1)));
+    const y=a=>a.slice(-250).filter(v=>v!=null); const v12=(a)=>sd(y(a))*ann*100; const c12=corr(y(rM),y(rF)), c60=corr(rM.slice(1).filter(v=>v!=null),rF.slice(1).filter(v=>v!=null));
+    const vm=v12(rM),vf=v12(rF),vb=v12(rB);
+    $('#n7').innerHTML=num(`Vol. ${name} em US$ (12 m)`,`${fmt(vm,1)}%`,'anualizada')+num('Vol. dólar PTAX (12 m)',`${fmt(vf,1)}%`,'anualizada')+num(`Vol. ${name} em R$ (12 m)`,`${fmt(vb,1)}%`,vb<vm?`${fmt((1-vb/vm)*100,0)}% menor que em dólar`:`${fmt((vb/vm-1)*100,0)}% maior que em dólar`,vb<vm?'dn':'up')+num('Correlação metal × dólar (12 m)',`${fmt(c12,2)}`,`desde 2021: ${fmt(c60,2)}`);
+    const w=ds.slice(-750), off=ds.length-w.length, lab=w.map(monthLab);
+    lineChart('c7a','c7at',{series:[{name:`${name} US$`,data:vM.slice(off),color:css('--s1')},{name:'dólar',data:vF.slice(off),color:css('--s2')},{name:`${name} R$`,data:vB.slice(off),color:css('--text-primary'),w:2.5}],labels:lab,yFmt:v=>fmt(v,0)+'%',h:260,xEvery:Math.ceil(w.length/12),tipFn:i=>`<b>${fmtD(w[i])}</b><br>${name} US$ ${fmt(vM[off+i],1)}% · dólar ${fmt(vF[off+i],1)}% · ${name} R$ ${fmt(vB[off+i],1)}%`});
+    lineChart('c7b','c7bt',{series:[{name:'correlação',data:cR.slice(off),color:css('--s4')}],labels:lab,yFmt:v=>fmt(v,1),h:200,zero:true,xEvery:Math.ceil(w.length/12),bands:[{y0:-1,y1:0}],tipFn:i=>`<b>${fmtD(w[i])}</b><br>correlação 63 pregões: ${fmt(cR[off+i],2)}`});
+    const theo=Math.sqrt(vm*vm+vf*vf+2*c12*vm*vf);
+    $('#note7').innerHTML=`<b>Leitura.</b> A volatilidade da tonelada em reais combina a do metal (${fmt(vm,1)}%), a do dólar (${fmt(vf,1)}%) e a correlação entre os dois (${fmt(c12,2)}): √(${fmt(vm,1)}² + ${fmt(vf,1)}² + 2 × ${fmt(c12,2)} × ${fmt(vm,1)} × ${fmt(vf,1)}) ≈ ${fmt(theo,1)}% — contra ${fmt(vb,1)}% medida. ${c12<-0.2?`A correlação negativa é o hedge natural em ação: o preço em reais oscilou ${fmt(Math.max(0,(1-vb/vm)*100),0)}% menos que em dólar nos últimos 12 meses. Quem trava só o metal (e deixa o câmbio em aberto) ou só o câmbio pode acabar <i>mais</i> exposto do que sem hedge nenhum — vale travar os dois juntos ou nenhum.`:c12>0.2?`A correlação positiva amplifica: metal e dólar andaram juntos, e a tonelada em reais oscilou mais que em dólar. Nesse regime, travar o câmbio sozinho já reduz bastante o risco.`:`A correlação perto de zero significa pouco hedge natural: a tonelada em reais carrega as duas volatilidades somadas em quadratura.`} Correlação móvel abaixo de zero (faixa cinza) indica os períodos em que a compensação funcionou.`;
+  }
+
+  // ======================= 8. calculadora =======================
+  function sec8(){
+    const name=PT[metal]||metal; const ds=datesOf(metal); const d=ds.at(-1);
+    const T=Object.keys(PX[metal]).filter(t=>t!=='Cash'&&PX[metal][t][d]); const tsel=$('#qTenor'); const keep=tsel.value; tsel.innerHTML=''; T.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=tenorLabel(t);tsel.appendChild(o)}); if(T.includes(keep)) tsel.value=keep;
+    const tenor=tsel.value, lot=+$('#qLot').value||0, fxMode=$('#qFx').value;
+    const cash=offer(metal,'Cash',d), fwd=offer(metal,tenor,d); if(cash==null||fwd==null){ $('#n8').innerHTML='<div class="muted">Sem preço para este vencimento.</div>'; return; }
+    const p0=promptDate(d,'Cash'), p1=promptDate(d,tenor); const days=Math.max(1,(p1-p0)/864e5); const k=carry(metal,d,cash,days);
+    const S=ptaxOn(d), cdi=rateOn(d,'cdi_aa'), sofr=rateOn(d,'sofr'); const today=new Date(d+'T00:00:00Z'); const du=bizDays(today,p1), dc=Math.max(1,(p1-today)/864e5);
+    const F=S&&cdi!=null&&sofr!=null?S*Math.pow(1+cdi/100,du/252)/(1+sofr/100*dc/360):null; const fxUse=fxMode==='lock'?F:S;
+    const spread=fwd-cash, carryTot=cash+k.total; const vsCarry=fwd-carryTot;
+    $('#n8').innerHTML=num(`Comprar hoje (Cash, ${fmtD(d)})`,`US$ ${fmt(cash,2)}`,`/t · R$ ${fmt(cash*S,0)}/t à PTAX ${fmt(S,4)}`)
+      +num(`Comprar a prazo (${tenorLabel(tenor)})`,`US$ ${fmt(fwd,2)}`,`/t · ${fmtS(spread,2)} vs Cash (${fmtS(spread/cash*100,2)}%)`,spread>0?'up':'dn')
+      +num('Comprar hoje e carregar',`US$ ${fmt(carryTot,2)}`,`/t · Cash + carry ${fmt(k.total,1)} (${Math.round(days)} dias)`)
+      +num('Prazo vs carregar',`${fmtS(vsCarry,2)}`,`US$/t · ${vsCarry<0?'a prazo sai mais barato':'carregar sai mais barato'}`,vsCarry<0?'dn':'up');
+    const brlNow=cash*S, brlFwd=fwd*(fxUse||S), brlCarry=cash*S*Math.pow(1+(cdi||0)/100,du/252)+(k.stor+k.ins)*S; // carregar em reais: capital ao CDI (em vez de SOFR+spread) + armazém e seguro
+    const rows=[
+      ['Preço do metal (US$/t)',fmt(cash,2),fmt(fwd,2),fmt(carryTot,2)],
+      ['Dólar usado',fmt(S,4)+' (PTAX)',fxUse?fmt(fxUse,4)+(fxMode==='lock'?' (NDF teórico)':' (PTAX de hoje)'):'–',fmt(S,4)+' (PTAX)'],
+      ['Preço em R$/t',fmt(brlNow,0),fmt(brlFwd,0),fmt(brlCarry,0)],
+      [`Total para ${fmt(lot,0)} t (US$)`,fmt(cash*lot,0),fmt(fwd*lot,0),fmt(carryTot*lot,0)],
+      [`Total para ${fmt(lot,0)} t (R$)`,fmt(brlNow*lot,0),fmt(brlFwd*lot,0),fmt(brlCarry*lot,0)],
+      ['Diferença vs comprar hoje (R$)','–',fmtS(brlFwd*lot-brlNow*lot,0),fmtS(brlCarry*lot-brlNow*lot,0)],
+    ];
+    $('#tb8').innerHTML=`<tr><th></th><th>Comprar hoje</th><th>Comprar a prazo</th><th>Hoje + carregar</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+    const aa=spread/cash*365/days*100;
+    $('#note8').innerHTML=`<b>Leitura.</b> Para ${tenorLabel(tenor)} (prompt ${fmtD(iso(p1))}, ${Math.round(days)} dias), o mercado cobra ${spread>=0?'um contango':'uma backwardation'} de <b>${fmtS(spread,2)} US$/t</b>, o que equivale a <b>${fmtS(aa,1)}% a.a.</b> sobre o preço — compare com o CDI de ${fmt(cdi,2)}% a.a. e com o custo de carregar por conta própria (${fmt(k.total/cash*365/days*100,1)}% a.a. com os parâmetros da seção 1). ${spread<0?`Em backwardation, esperar é remunerado: quem pode comprar a prazo paga US$ ${fmt(-spread,0)}/t a menos.`:spread/cash*365/days*100<(cdi||0)?`Em reais, o contango de ${fmt(aa,1)}% a.a. é menor que o CDI: antecipar a compra para "fugir" do contango custa mais caro em juros do que ele mesmo.`:`O contango supera o CDI: para quem tem armazém, comprar hoje e carregar pode compensar.`} ${fxMode==='lock'&&F?`O dólar travado (NDF teórico) fica em R$ ${fmt(F,4)}, ${fmtS((F/S-1)*100,2)}% acima da PTAX de hoje, pela diferença CDI × SOFR em ${du} dias úteis.`:'Com o dólar em aberto, o custo em reais do prazo depende da PTAX no vencimento.'} Na coluna "hoje + carregar" em reais, o capital é financiado ao CDI (${fmt(cdi,2)}% a.a.) em vez de SOFR + spread, mais armazém e seguro.`;
+  }
+  ['qLot','qTenor','qFx'].forEach(id=>$('#'+id).onchange=sec8); $('#qLot').oninput=sec8;
+
+  // ======================= 10. COTR =======================
+  function sec10(){
+    const name=PT[metal]||metal; const C=COTR[metal];
+    if(!C){ $('#n10').innerHTML=`<div class="muted">A LME publica COTR para alumínio, cobre, zinco, níquel, chumbo e estanho — não há relatório para ${name}.</div>`; ['c10a','c10b'].forEach(id=>$('#'+id).innerHTML=''); $('#tb10').innerHTML=''; $('#t10').innerHTML=''; return; }
+    const cd=Object.keys(C).sort(); const net=(d,c)=>C[d][c]?C[d][c].L-C[d][c].S:null;
+    const CAT={fund:['Fundos de investimento',css('--s4')],com:['Comerciais',css('--s3')],if:['Bancos e corretoras',css('--s1')],ofi:['Outras inst. financeiras',css('--s2')]};
+    const last=cd.at(-1), prev=cd.at(-2); const fundNet=cd.map(d=>net(d,'fund')); const sortedF=[...fundNet].sort((a,b)=>a-b);
+    const oi=d=>Math.max(['fund','com','if','ofi'].reduce((a,c)=>a+(C[d][c]?C[d][c].L:0),0),['fund','com','if','ofi'].reduce((a,c)=>a+(C[d][c]?C[d][c].S:0),0));
+    const fl=C[last].fund, lotT=LOT[metal]||25;
+    $('#n10').innerHTML=num(`Fundos: posição líquida (${fmtD(last)})`,`${fmtS(net(last,'fund'),0)}`,`lotes · ${fmtS(net(last,'fund')*lotT/1000,0)} kt · ${fmt(net(last,'fund')/oi(last)*100,1)}% do OI`,net(last,'fund')>0?'dn':'up')
+      +num('Variação na semana',`${fmtS(net(last,'fund')-net(prev,'fund'),0)}`,`lotes · comprados ${fmtS(fl.L-C[prev].fund.L,0)} · vendidos ${fmtS(fl.S-C[prev].fund.S,0)}`)
+      +num('Percentil desde 2021',`P${fmt(pctl(sortedF,net(last,'fund')),0)}`,`mín ${fmt(sortedF[0],0)} · máx ${fmt(sortedF.at(-1),0)} lotes`)
+      +num('Comerciais: posição líquida',`${fmtS(net(last,'com'),0)}`,`lotes · ${fmt(C[last].com.n,0)} participantes`);
+    const lab=cd.map(monthLab);
+    lineChart('c10a','c10at',{series:Object.keys(CAT).map(c=>({name:CAT[c][0],data:cd.map(d=>net(d,c)),color:CAT[c][1],w:c==='fund'?2.5:1.6})),labels:lab,yFmt:v=>fmt(v/1000,0)+'k',h:290,zero:true,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b>`+Object.keys(CAT).map(c=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${CAT[c][1]};vertical-align:middle;margin-right:5px"></i>${CAT[c][0]}</span><span>${fmtS(net(cd[i],c),0)}</span></div>`).join('')});
+    const p3=cd.map(d=>{const dd=datesOf(metal).filter(x=>x<=d).at(-1);return dd?mid(metal,'3-month',dd):null});
+    lineChart('c10b','c10bt',{series:[{name:'3M US$/t',data:p3,color:css('--text-primary')}],labels:lab,yFmt:v=>fmt(v,0),h:200,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b><br>3M ${fmt(p3[i],0)} US$/t · fundos líquido ${fmtS(fundNet[i],0)} lotes`});
+    $('#tb10').innerHTML=`<tr><th>Categoria</th><th>Comprado</th><th>Vendido</th><th>Líquido</th><th>Δ sem.</th><th>Part.</th></tr>`+Object.keys(CAT).map(c=>{const x=C[last][c],y=C[prev][c];return `<tr><td>${CAT[c][0]}</td><td>${fmt(x.L,0)}</td><td>${fmt(x.S,0)}</td><td class="${x.L-x.S>0?'dn':'up'}">${fmtS(x.L-x.S,0)}</td><td>${fmtS((x.L-x.S)-(y.L-y.S),0)}</td><td>${fmt(x.n,0)}</td></tr>`}).join('')+`<tr><td colspan="6" class="muted" style="text-align:left;white-space:normal">Lotes (1 lote = ${lotT} t). Inclui equivalente delta de opções. OI do relatório: ${fmt(oi(last),0)} lotes.</td></tr>`;
+    const cp=corr(fundNet.slice(1).map((v,i)=>v-fundNet[i]),p3.slice(1).map((v,i)=>v!=null&&p3[i]!=null?v-p3[i]:0));
+    $('#t10').innerHTML=`<p class="big" style="font-size:16px">Fundos ${net(last,'fund')>0?'comprados':'vendidos'} em ${fmt(Math.abs(net(last,'fund'))*lotT/1000,0)} kt líquidos — percentil ${fmt(pctl(sortedF,net(last,'fund')),0)} desde 2021.</p>
+      <p class="muted">Correlação entre a variação semanal da posição dos fundos e a variação do preço 3M: <b>${fmt(cp,2)}</b>. ${cp>0.3?'Fundos tendem a comprar na alta e vender na baixa: o posicionamento acompanha a tendência e pode amplificá-la.':'A relação com o preço é fraca no histórico recente.'}</p>
+      <p class="muted">${pctl(sortedF,net(last,'fund'))>=85?'Posição comprada historicamente alta: há mais espaço para desmonte do que para novas compras — fonte potencial de pressão vendedora.':pctl(sortedF,net(last,'fund'))<=15?'Posição historicamente baixa (ou vendida): o caminho de menor resistência, se o quadro fundamental virar, é a recompra.':'Posição dentro da faixa habitual.'}</p>
+      <p class="muted">Relatório semanal com posições da sexta-feira anterior (${fmtD(last)}).</p>`;
+  }
+
+  function renderAll(){ const ds=datesOf(metal); $('#sub').textContent=`${PT[metal]||metal} · LME Official Prices até ${fmtD(ds.at(-1))} · ${ds.length} pregões desde ${fmtD(ds[0])}`; sec1(); sec2(); sec3(); sec7(); sec8(); sec10(); }
+  renderAll();
+  window.setupExport({product:'StoneX Metais & Câmbio', sources:'Fontes: LME, BCB, NY Fed', selector:'main section'});
+  let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,250)});
+})();
+</script>
+</body>
+</html>

@@ -8,7 +8,13 @@ data/lme_official_prices.csv   base de dados (formato longo, 1 linha por data ×
 index.html                     painel técnico (lê o CSV; publique via GitHub Pages)
 simples.html                   "visão simples" para clientes — mesma base, linguagem não técnica
 dolar.html                     aba do dólar: PTAX, média M-1, tonelada em reais e curva do dólar (CDI × SOFR)
+analises.html                  aba de análises: carry teórico, sazonalidade e episódios, estoques × spread, hedge natural,
+                               calculadora "quanto custa esperar" e posicionamento (COTR)
 data/ptax.csv, data/rates.csv  PTAX de fechamento; CDI, Selic meta, SOFR e Fed funds — atualizados sozinhos pelo GitHub Actions
+data/lme_stocks.csv            estoque de fechamento diário por metal (t) desde dez/2021 — relatório mensal Stocks Summary da LME
+data/lme_cotr.csv              Commitments of Traders semanal (6 metais × 4 categorias) desde dez/2021
+scripts/update_stocks.py       mescla o relatório mensal (xlsx) ou o JSON do snippet STOCKS em data/lme_stocks.csv
+scripts/update_cotr.py         mescla relatórios COTR (xlsx/xls) ou o JSON do snippet COTR em data/lme_cotr.csv
 assets/                        tema StoneX (brand.css), wordmarks e favicon — aplicado às três páginas
 scripts/update_fx.py           coletor de câmbio e juros (APIs públicas do BCB, NY Fed e FRED; só biblioteca padrão)
 .github/workflows/fx-daily.yml roda o coletor em dia útil às 18h40 (Brasília) e commita o que mudou
@@ -65,7 +71,21 @@ em qualquer página da LME, baixa um JSON por metal para o intervalo escolhido. 
 python scripts/update_csv.py ~/Downloads/Aluminium_2026-01-01_2026-08-24.json ~/Downloads/Copper_*.json ...
 ```
 
-O nome do arquivo precisa começar com o metal (ou use `--metal "Aluminium"`).
+O nome do arquivo precisa começar com o metal (ou use `--metal "Aluminium"`). A base atual começa em **07/12/2021**
+(limite da janela de 5 anos do site; dias fora dela vêm como 0,00 e são ignorados).
+
+### Estoques e COTR
+
+- **Estoques** (`data/lme_stocks.csv`): o histórico vem do relatório mensal *Stocks Summary* (um xlsx por mês, em
+  `/-/media/files/data/reports-and-data/warehouse-and-stock-reports/stocks-summary/stocks-<mês>-<ano>.xlsx`):
+  `python scripts/update_stocks.py --xlsx stocks-november-2026.xlsx`. Dezembro/2025 não está publicado. Para o dia a dia,
+  o bloco *STOCKS* de `scripts/lme_browser_snippets.js` lê os 5 pregões de look-back da página de cada metal (inclui
+  warrants vivos e cancelados) e gera um JSON: `python scripts/update_stocks.py lme_stocks_<data>.json`. O site mostra
+  "Opening Stock" na data D, que corresponde ao fechamento de D−2 dias úteis — o snippet já converte.
+- **COTR** (`data/lme_cotr.csv`): um relatório por metal e semana (posições de sexta, publicado na terça), em
+  `/market-data/reports-and-data/commitments-of-traders/<metal>`. O bloco *COTR* do mesmo arquivo lê o relatório mais
+  recente dos 6 metais e gera um JSON: `python scripts/update_cotr.py lme_cotr_<data>.json`. Também aceita os arquivos
+  xlsx/xls baixados do site (`pip install openpyxl xlrd`).
 
 IDs das séries (datasourceId do gráfico *Official Prices graph* de cada metal):
 
@@ -96,7 +116,7 @@ date,metal,tenor,side,price_usd_t
 
 ## 5. Identidade visual
 
-As três páginas carregam `assets/brand.css` depois do CSS base: cores e fontes da StoneX (navy #040C17, azul #1383F4,
+As quatro páginas carregam `assets/brand.css` depois do CSS base: cores e fontes da StoneX (navy #040C17, azul #1383F4,
 Segoe UI), barra da marca com o wordmark, abas, rodapé institucional com o aviso legal e o logo nos PDFs exportados.
 A paleta dos gráficos (azul, dourado, verde-água, índigo) foi validada para contraste e daltonismo. Para trocar cor,
 logo ou texto do rodapé, edite só `assets/brand.css` e os arquivos em `assets/` (o rodapé está no HTML de cada página).
@@ -122,5 +142,19 @@ mensal entre metal e câmbio, para todos os metais, e índice de 24 meses; curva
 - **Níveis por vencimento** e **variação diária** (Δ de preço e de spread pregão a pregão).
 - Base de preço: Offer (padrão), Bid ou Mid. Janela: 30/60/90 pregões ou tudo.
 
-Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html` e `dist/lme_dolar_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
+**Análises** (`analises.html`), por metal, com histórico desde dez/2021:
+
+1. **Contango de equilíbrio** — spread 3M−Cash observado contra o carry teórico (juros = SOFR do dia + spread,
+   aluguel LME por dia, seguro % a.a.; parâmetros editáveis) e o spread como % do carry cheio.
+2. **Sazonalidade e episódios** — mediana e faixa P25–P75 do spread por mês do ano; tabela dos episódios de
+   backwardation (≥ 5 pregões) com duração, mínimo e média; percentil do spread de hoje.
+3. **Estoques × spread** — estoque LME e spread no tempo, dispersão com reta ajustada e correlação, leitura por quartil.
+4. **Hedge natural** — volatilidade móvel (63 pregões) do metal em US$, do dólar e do metal em R$, correlação móvel e
+   decomposição da volatilidade em reais.
+5. **Calculadora "quanto custa esperar"** — comprar hoje × comprar a prazo × comprar hoje e carregar, em US$ e em R$
+   (dólar travado por NDF teórico ou em aberto), para o volume e vencimento escolhidos.
+6. **Posicionamento (COTR)** — posição líquida semanal por categoria (fundos, comerciais, bancos/corretoras, outras
+   instituições financeiras), percentil histórico dos fundos e último relatório.
+
+Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html`, `dist/lme_dolar_standalone.html` e `dist/lme_analises_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
 o PNG usa a biblioteca html-to-image via CDN, então precisa de conexão).
