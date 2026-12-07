@@ -9,6 +9,7 @@ index.html                     painel técnico (lê o CSV; publique via GitHub P
 simples.html                   "visão simples" para clientes — mesma base, linguagem não técnica
 dolar.html                     aba do dólar: PTAX, média M-1, tonelada em reais e curva do dólar (CDI × SOFR)
 data/ptax.csv, data/rates.csv  PTAX de fechamento; CDI, Selic meta, SOFR e Fed funds — atualizados sozinhos pelo GitHub Actions
+assets/                        tema StoneX (brand.css), wordmarks e favicon — aplicado às três páginas
 scripts/update_fx.py           coletor de câmbio e juros (APIs públicas do BCB, NY Fed e FRED; só biblioteca padrão)
 .github/workflows/fx-daily.yml roda o coletor em dia útil às 18h40 (Brasília) e commita o que mudou
 scripts/update_csv.py          mescla um JSON da LME (tabela do dia ou série histórica) no CSV, sem duplicar
@@ -91,7 +92,14 @@ date,metal,tenor,side,price_usd_t
 - `side`: `Bid` ou `Offer` (Offer = preço do vendedor; Cash Offer é o LME Official Settlement)
 - Nem todo metal tem todos os vencimentos (Tin e Cobalt têm 15M e não têm Dez; Alloy/NASAAC só até Dez-27).
 
-## 5. As páginas
+## 5. Identidade visual
+
+As três páginas carregam `assets/brand.css` depois do CSS base: cores e fontes da StoneX (navy #040C17, azul #1383F4,
+Segoe UI), barra da marca com o wordmark, abas, rodapé institucional com o aviso legal e o logo nos PDFs exportados.
+A paleta dos gráficos (azul, dourado, verde-água, índigo) foi validada para contraste e daltonismo. Para trocar cor,
+logo ou texto do rodapé, edite só `assets/brand.css` e os arquivos em `assets/` (o rodapé está no HTML de cada página).
+
+## 6. As páginas
 
 **Visão simples** (`simples.html`): selo do regime (backwardation/contango), frase-resumo, régua de inclinação com
 "há 1 mês" e "média 12 m", escada de preços por entrega, diferença 3M−Cash nos últimos 12 meses, o que muda por perfil
