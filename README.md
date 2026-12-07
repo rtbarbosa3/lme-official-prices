@@ -105,8 +105,10 @@ logo ou texto do rodapé, edite só `assets/brand.css` e os arquivos em `assets/
 
 **Visão simples** (`simples.html`): selo do regime (backwardation/contango), frase-resumo, régua de inclinação com
 "há 1 mês" e "média 12 m", escada de preços por entrega, diferença 3M−Cash nos últimos 12 meses, o que muda por perfil
-(compra agora / pode esperar / tem estoque / contrato indexado) e perguntas rápidas. Cada caixa tem **Exportar PDF**
-(imprime só aquela caixa; no diálogo escolha "Salvar como PDF") e há um botão para a página inteira.
+(compra agora / pode esperar / tem estoque / contrato indexado) e perguntas rápidas. Cada caixa tem **Exportar PNG**
+(baixa a caixa como imagem em alta resolução, com logo, data e fontes — pronta para e-mail ou slide) e **Exportar PDF**
+(imprime só aquela caixa; no diálogo escolha "Salvar como PDF"), além de um botão para a página inteira. A impressão usa
+margem zero de página para o navegador não acrescentar URL, data e numeração.
 
 **Dólar** (`dolar.html`): PTAX de hoje com variações e régua dos últimos 12 meses; média do mês em formação (o "dólar M-1"
 dos contratos) com projeção e tabela de médias mensais; a tonelada em reais (LME × PTAX) com a decomposição da variação
@@ -120,4 +122,5 @@ mensal entre metal e câmbio, para todos os metais, e índice de 24 meses; curva
 - **Níveis por vencimento** e **variação diária** (Δ de preço e de spread pregão a pregão).
 - Base de preço: Offer (padrão), Bid ou Mid. Janela: 30/60/90 pregões ou tudo.
 
-Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html` e `dist/lme_dolar_standalone.html`. As caixas do painel técnico também têm **Exportar PDF**.
+Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html` e `dist/lme_dolar_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
+o PNG usa a biblioteca html-to-image via CDN, então precisa de conexão).
