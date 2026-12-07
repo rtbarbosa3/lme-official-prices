@@ -7,6 +7,10 @@ publicados pela LME, com um painel estático para analisar a curva forward e os 
 data/lme_official_prices.csv   base de dados (formato longo, 1 linha por data × metal × vencimento × bid/offer)
 index.html                     painel técnico (lê o CSV; publique via GitHub Pages)
 simples.html                   "visão simples" para clientes — mesma base, linguagem não técnica
+dolar.html                     aba do dólar: PTAX, média M-1, tonelada em reais e curva do dólar (CDI × SOFR)
+data/ptax.csv, data/rates.csv  PTAX de fechamento; CDI, Selic meta, SOFR e Fed funds — atualizados sozinhos pelo GitHub Actions
+scripts/update_fx.py           coletor de câmbio e juros (APIs públicas do BCB, NY Fed e FRED; só biblioteca padrão)
+.github/workflows/fx-daily.yml roda o coletor em dia útil às 18h40 (Brasília) e commita o que mudou
 scripts/update_csv.py          mescla um JSON da LME (tabela do dia ou série histórica) no CSV, sem duplicar
 scripts/build_standalone.py    gera versões com o CSV embutido em dist/ (abrem sem servidor; servem para e-mail)
 scripts/lme_browser_snippets.js snippets para baixar o JSON direto do site da LME (do seu navegador)
@@ -40,6 +44,13 @@ passo acima na pasta clonada do repositório, em dia útil, depois da publicaç�
 (ver abaixo) e rode `update_csv.py` — o painel não muda. Nesse caso vale incluir os prompts mensais.
 
 > Os dados do site da LME são para uso pessoal/interno; não redistribua a base.
+
+### Câmbio e juros: automático
+
+A aba do dólar não depende do site da LME: PTAX, CDI, Selic, SOFR e Fed funds vêm de APIs públicas sem bloqueio, e o
+workflow `fx-daily.yml` roda sozinho em dia útil (18h40 de Brasília), commitando `data/ptax.csv` e `data/rates.csv`.
+Para rodar na mão: `python scripts/update_fx.py` (ou `--since 2024-01-01` para refazer o histórico). Em *Actions → Atualizar
+câmbio e juros → Run workflow* dá para disparar a qualquer hora.
 
 ## 3. Backfill (histórico)
 
@@ -87,6 +98,11 @@ date,metal,tenor,side,price_usd_t
 (compra agora / pode esperar / tem estoque / contrato indexado) e perguntas rápidas. Cada caixa tem **Exportar PDF**
 (imprime só aquela caixa; no diálogo escolha "Salvar como PDF") e há um botão para a página inteira.
 
+**Dólar** (`dolar.html`): PTAX de hoje com variações e régua dos últimos 12 meses; média do mês em formação (o "dólar M-1"
+dos contratos) com projeção e tabela de médias mensais; a tonelada em reais (LME × PTAX) com a decomposição da variação
+mensal entre metal e câmbio, para todos os metais, e índice de 24 meses; curva do dólar teórica pela paridade de juros
+(CDI × SOFR), com o custo de travar por prazo.
+
 **Painel técnico** (`index.html`):
 
 - **Curva forward A vs B**: duas datas sobrepostas, tabela com Δ US$/t, Δ % e o spread de cada vencimento vs Cash.
@@ -94,4 +110,4 @@ date,metal,tenor,side,price_usd_t
 - **Níveis por vencimento** e **variação diária** (Δ de preço e de spread pregão a pregão).
 - Base de preço: Offer (padrão), Bid ou Mid. Janela: 30/60/90 pregões ou tudo.
 
-Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html` e `dist/lme_simples_standalone.html`. As caixas do painel técnico também têm **Exportar PDF**.
+Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html` e `dist/lme_dolar_standalone.html`. As caixas do painel técnico também têm **Exportar PDF**.
