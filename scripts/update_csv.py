@@ -46,9 +46,10 @@ def norm_side(s: str) -> str:
 
 def to_float(v):
     try:
-        return float(str(v).replace(",", ""))
+        f = float(str(v).replace(",", ""))
     except (TypeError, ValueError):
         return None
+    return f if f > 0 else None  # a LME devolve 0.00 fora da janela de 5 anos
 
 
 def parse_day_delayed(j):
