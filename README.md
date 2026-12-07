@@ -15,6 +15,7 @@ data/lme_stocks.csv            estoque de fechamento diário por metal (t) desde
 data/lme_cotr.csv              Commitments of Traders semanal (6 metais × 4 categorias) desde dez/2021
 scripts/update_stocks.py       mescla o relatório mensal (xlsx) ou o JSON do snippet STOCKS em data/lme_stocks.csv
 scripts/update_cotr.py         mescla relatórios COTR (xlsx/xls) ou o JSON do snippet COTR em data/lme_cotr.csv
+docs/estilo.md                 guia editorial (padrão StoneX) para títulos, comentários e textos automáticos das páginas
 assets/                        tema StoneX (brand.css), wordmarks e favicon — aplicado às três páginas
 scripts/update_fx.py           coletor de câmbio e juros (APIs públicas do BCB, NY Fed e FRED; só biblioteca padrão)
 .github/workflows/fx-daily.yml roda o coletor em dia útil às 18h40 (Brasília) e commita o que mudou

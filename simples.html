@@ -95,7 +95,7 @@
 <nav><a href="simples.html" class="on">Visão simples</a><a href="index.html">Painel técnico</a><a href="dolar.html">Dólar</a><a href="analises.html">Análises</a></nav>
 <main>
   <header>
-    <h1 id="title">Metais na LME — o que a curva de preços está dizendo</h1>
+    <h1 id="title">Curva de preços na LME</h1>
     <div class="sub" id="sub">Carregando…</div>
   </header>
   <div id="err"></div>
@@ -113,59 +113,59 @@
   </section>
 
   <section>
-    <h2>Em palavras simples</h2>
-    <p class="lead">O preço de um metal na LME não é um número só: há um preço para entrega agora e preços para entregas futuras. A <b>curva</b> é a linha que liga esses preços. A forma dela conta uma história.</p>
+    <h2>Conceitos</h2>
+    <p class="lead">A LME cota cada metal para várias datas de entrega. A sequência desses preços é a curva forward; a diferença entre dois vencimentos é o spread, e o sinal do spread define o regime do mercado.</p>
     <div class="two">
       <div class="concept ct" id="cCt">
-        <h3>Contango <span class="badge" id="bCt"><span>é o caso de hoje</span></span></h3>
-        <p>Quanto mais longe a entrega, <b>mais caro</b>. É como uma compra parcelada: o preço futuro já embute juros, armazenagem e seguro de quem guarda o metal até lá.</p>
-        <div class="ex">Costuma acontecer quando há metal sobrando no mercado. Esperar para comprar sai mais caro; quem tem metal em estoque consegue "vender o futuro" com prêmio.</div>
+        <h3>Contango <span class="badge" id="bCt"><span>regime atual</span></span></h3>
+        <p>O vencimento mais longo é negociado <b>acima</b> do mais curto. O spread reflete o custo de carregar o metal até a data de entrega: financiamento, armazenagem e seguro.</p>
+        <div class="ex">Regime típico de oferta ampla e estoques confortáveis. A compra a prazo incorpora o custo de carrego; o estoque próprio pode ser vendido para vencimento futuro com esse prêmio.</div>
       </div>
       <div class="concept bw" id="cBw">
-        <h3>Backwardation <span class="badge" id="bBw"><span>é o caso de hoje</span></span></h3>
-        <p>O contrário: quem quer o metal <b>agora paga um prêmio</b>, e quem pode esperar paga menos. A escada de preços desce.</p>
-        <div class="ex">Costuma aparecer quando falta metal disponível no curto prazo (estoques baixos, demanda forte ou alguém grande comprando). Tende a ser passageiro, mas pode durar meses.</div>
+        <h3>Backwardation <span class="badge" id="bBw"><span>regime atual</span></span></h3>
+        <p>O vencimento mais curto é negociado <b>acima</b> do mais longo. O prêmio remunera a disponibilidade imediata do metal.</p>
+        <div class="ex">Aparece com estoques baixos nos armazéns, demanda concentrada no curto prazo ou posições grandes no vencimento próximo. Episódios costumam ser temporários; os mais longos da base passaram de três meses.</div>
       </div>
     </div>
   </section>
 
   <section>
-    <h2>A escada de preços hoje</h2>
+    <h2>Preços por vencimento</h2>
     <p class="lead" id="stairLead"></p>
     <div class="rel"><div id="stairs"></div><div class="tip" id="stairsTip"></div></div>
   </section>
 
   <section>
-    <h2>A curva mudou de formato?</h2>
+    <h2>Curva atual e referências</h2>
     <p class="lead" id="curveLead"></p>
     <div class="rel"><div id="curve"></div><div class="tip" id="curveTip"></div></div>
-    <p class="muted" style="margin:8px 0 0" id="curveNote">Cada linha é a curva de preços em uma data: da esquerda (entrega agora) para a direita (entregas mais distantes). Quando a linha desce, é backwardation; quando sobe, contango.</p>
+    <p class="muted" style="margin:8px 0 0" id="curveNote">Curva de preços oficiais (US$/t) em cada data, do Cash aos vencimentos de dezembro. Fonte: LME. Elaboração: StoneX.</p>
   </section>
 
   <section>
-    <h2>Como isso mudou ao longo do tempo <span class="seg" id="histSeg"><button data-n="250">12 meses</button><button data-n="750">3 anos</button><button data-n="99999" class="on">Desde 2021</button></span></h2>
+    <h2>Spread 3M − Cash: histórico <span class="seg" id="histSeg"><button data-n="250">12 meses</button><button data-n="750">3 anos</button><button data-n="99999" class="on">Desde 2021</button></span></h2>
     <p class="lead" id="histLead"></p>
     <div class="rel"><div id="hist"></div><div class="tip" id="histTip"></div></div>
-    <p class="muted" style="margin:8px 0 0">Linha = preço para daqui a 3 meses menos o preço para entrega imediata, em US$ por tonelada. Verde = contango (futuro mais caro). Vermelho = backwardation (agora mais caro).</p>
+    <p class="muted" style="margin:8px 0 0">Spread = preço de 3 meses menos Cash (US$/t). Área verde: contango; área vermelha: backwardation. Fonte: LME. Elaboração: StoneX.</p>
   </section>
 
   <section>
-    <h2>O que isso significa na prática</h2>
+    <h2>Implicações por perfil</h2>
     <p class="lead" id="practLead"></p>
     <div class="cards" id="pract"></div>
-    <p class="muted" style="margin-top:12px">Leitura informativa sobre o formato da curva, não uma recomendação de compra, venda ou contratação.</p>
+    <p class="muted" style="margin-top:12px">Conteúdo informativo sobre a estrutura da curva; não constitui recomendação de compra, venda ou contratação.</p>
   </section>
 
   <section class="faq">
-    <h2>Perguntas rápidas</h2>
-    <details><summary>O que é a LME?</summary><p>A London Metal Exchange é a bolsa de Londres onde se negociam os metais básicos (alumínio, cobre, zinco, níquel, chumbo, estanho…). Os preços dela são a referência mundial usada em contratos de compra e venda.</p></details>
-    <details><summary>O que é "preço oficial"?</summary><p>É o preço de referência que a LME divulga todo dia útil, por volta do meio-dia de Londres, a partir das negociações do pregão. Muitos contratos industriais usam a média mensal desse preço (o famoso "LME M-1").</p></details>
-    <details><summary>O que são "entrega agora" e "daqui a 3 meses"?</summary><p>"Agora" é o preço à vista (a LME chama de <i>cash</i>, entrega em dois dias úteis). "Daqui a 3 meses" é o contrato mais negociado da bolsa (<i>3-month</i>). Os vencimentos de dezembro são referências de prazo mais longo.</p></details>
-    <details><summary>Por que a curva muda de formato?</summary><p>Porque o preço de cada entrega reage a coisas diferentes: o curto prazo sente falta ou sobra de metal físico agora; o longo prazo reflete expectativas de oferta e demanda, juros e custo de armazenar. Quando o curto prazo aperta, a curva vira backwardation; quando sobra metal, volta ao contango.</p></details>
-    <details><summary>De onde vêm estes números?</summary><p>Dos preços oficiais publicados pela LME (com um dia de atraso), coletados diariamente nesta base. Usamos o preço do vendedor (<i>offer</i>), que é o que a LME chama de <i>settlement</i> no caso do preço à vista.</p></details>
+    <h2>Definições</h2>
+    <details><summary>LME</summary><p>London Metal Exchange, bolsa de Londres onde se negociam os metais básicos: alumínio, cobre, zinco, níquel, chumbo, estanho, cobalto e as ligas de alumínio. Seus preços são a referência dos contratos físicos de compra e venda no mundo.</p></details>
+    <details><summary>Preço oficial (Official Price)</summary><p>Preço de referência apurado pela LME em cada dia útil, na segunda sessão do ring (entre 12h20 e 13h25 de Londres), para Cash, 3 meses, 15 meses e os vencimentos de dezembro. A média mensal do Official Price é a base dos contratos indexados "LME M-1".</p></details>
+    <details><summary>Cash e 3 meses</summary><p>Cash é o preço para entrega em dois dias úteis (o Cash Offer é o LME Official Settlement Price). 3 meses é o contrato de maior liquidez da bolsa, com entrega três meses à frente. O spread entre os dois é o indicador padrão do regime da curva.</p></details>
+    <details><summary>Fatores que alteram a curva</summary><p>O curto prazo responde à disponibilidade física: estoques em armazéns LME, cancelamentos de warrants e demanda imediata. Os vencimentos longos refletem oferta e demanda esperadas, juros e custo de armazenagem. Aperto no curto prazo leva a backwardation; oferta ampla devolve a curva ao contango.</p></details>
+    <details><summary>Base de dados</summary><p>LME Official Prices publicados pelo site da LME em D+1, preço Offer, em US$ por tonelada, desde 07/12/2021, com atualização diária. Elaboração: StoneX.</p></details>
   </section>
 </main>
-<footer class="sx narrow"><div class="in"><img src="assets/stonex-logo-white.png" alt="StoneX"><p>Fonte: London Metal Exchange — LME Official Prices (publicação com 1 dia de atraso), USD por tonelada.</p><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e suas entidades associadas e subsidiárias. As informações deste material foram obtidas de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Este conteúdo é informativo: não é recomendação de negociação, pesquisa de investimento ou oferta de compra ou venda de derivativos ou títulos, e não leva em conta objetivos, situação financeira ou necessidades específicas. Resultados passados não são indicativos de desempenho futuro.</p><details><summary>Aviso legal completo</summary><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e todas as suas entidades associadas e subsidiárias. A StoneX Group Inc. oferece serviços financeiros em todo o mundo por meio de suas subsidiárias, incluindo commodities físicas, títulos, derivativos OTC e negociados em bolsa, gestão de risco, pagamentos globais e produtos em moeda estrangeira, de acordo com a legislação aplicável nas jurisdições em que os serviços são prestados. O grupo de empresas StoneX somente negocia com clientes que satisfaçam os critérios de elegibilidade pertinentes à legislação aplicável a cada empresa específica dentro do grupo. O StoneX Banco de Câmbio é um Banco de Câmbio devidamente registrado no Banco Central do Brasil (“BACEN”) com licença para Banco de Câmbio (4573/2018). A StoneX não é responsável por qualquer redistribuição deste material por terceiros, ou quaisquer decisões comerciais tomadas por pessoas a partir deste material. As informações e/ou fatos contidos neste documento foram obtidos de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Estes materiais representam as opiniões, os pontos de vista e as projeções do autor, salvo se indicado o contrário, e não necessariamente refletem os pontos de vista e estratégias de negociação empregadas pela StoneX. Negociar swaps e derivativos OTC, derivativos negociados em bolsa e opções e títulos envolve riscos substanciais e não é recomendado para todos os investidores. Resultados financeiros passados não são necessariamente indicativos de desempenho futuro. As informações do presente documento não são uma recomendação para negociação nem pesquisa de investimento ou uma oferta de compra ou venda de quaisquer derivativos ou títulos. Elas não levam em conta os seus objetivos específicos de investimento, sua situação financeira ou suas necessidades, e não criam nenhuma obrigação vinculante, junto a nenhuma das empresas da StoneX Group Inc., de realizar qualquer tipo de transação com você. Flutuações nas taxas de câmbio podem ter efeitos adversos sobre o valor ou preço de determinados investimentos, ou sobre a renda derivada de tais investimentos. Os produtos e serviços aqui mencionados podem não estar disponíveis em todas as jurisdições. Reclamações devem ser direcionadas para a Ouvidoria através do e-mail ouvidoria@stonex.com ou através do telefone 0800 9424685 (2ª à 6ª das 9h às 18h). Nenhuma parte deste material pode ser copiada, fotocopiada ou duplicada, de maneira nenhuma, por meio nenhum, nem redistribuída sem o consentimento prévio, por escrito, da StoneX Group Inc.</p></details><div class="copy">© 2026 StoneX Group Inc. Todos os direitos reservados.</div></div></footer>
+<footer class="sx narrow"><div class="in"><img src="assets/stonex-logo-white.png" alt="StoneX"><p>Fonte: London Metal Exchange, LME Official Prices (publicação em D+1), US$ por tonelada. Elaboração: StoneX.</p><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e suas entidades associadas e subsidiárias. As informações deste material foram obtidas de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Este conteúdo é informativo: não é recomendação de negociação, pesquisa de investimento ou oferta de compra ou venda de derivativos ou títulos, e não leva em conta objetivos, situação financeira ou necessidades específicas. Resultados passados não são indicativos de desempenho futuro.</p><details><summary>Aviso legal completo</summary><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e todas as suas entidades associadas e subsidiárias. A StoneX Group Inc. oferece serviços financeiros em todo o mundo por meio de suas subsidiárias, incluindo commodities físicas, títulos, derivativos OTC e negociados em bolsa, gestão de risco, pagamentos globais e produtos em moeda estrangeira, de acordo com a legislação aplicável nas jurisdições em que os serviços são prestados. O grupo de empresas StoneX somente negocia com clientes que satisfaçam os critérios de elegibilidade pertinentes à legislação aplicável a cada empresa específica dentro do grupo. O StoneX Banco de Câmbio é um Banco de Câmbio devidamente registrado no Banco Central do Brasil (“BACEN”) com licença para Banco de Câmbio (4573/2018). A StoneX não é responsável por qualquer redistribuição deste material por terceiros, ou quaisquer decisões comerciais tomadas por pessoas a partir deste material. As informações e/ou fatos contidos neste documento foram obtidos de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Estes materiais representam as opiniões, os pontos de vista e as projeções do autor, salvo se indicado o contrário, e não necessariamente refletem os pontos de vista e estratégias de negociação empregadas pela StoneX. Negociar swaps e derivativos OTC, derivativos negociados em bolsa e opções e títulos envolve riscos substanciais e não é recomendado para todos os investidores. Resultados financeiros passados não são necessariamente indicativos de desempenho futuro. As informações do presente documento não são uma recomendação para negociação nem pesquisa de investimento ou uma oferta de compra ou venda de quaisquer derivativos ou títulos. Elas não levam em conta os seus objetivos específicos de investimento, sua situação financeira ou suas necessidades, e não criam nenhuma obrigação vinculante, junto a nenhuma das empresas da StoneX Group Inc., de realizar qualquer tipo de transação com você. Flutuações nas taxas de câmbio podem ter efeitos adversos sobre o valor ou preço de determinados investimentos, ou sobre a renda derivada de tais investimentos. Os produtos e serviços aqui mencionados podem não estar disponíveis em todas as jurisdições. Reclamações devem ser direcionadas para a Ouvidoria através do e-mail ouvidoria@stonex.com ou através do telefone 0800 9424685 (2ª à 6ª das 9h às 18h). Nenhuma parte deste material pode ser copiada, fotocopiada ou duplicada, de maneira nenhuma, por meio nenhum, nem redistribuída sem o consentimento prévio, por escrito, da StoneX Group Inc.</p></details><div class="copy">© 2026 StoneX Group Inc. Todos os direitos reservados.</div></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script src="assets/export.js?v=20261207d"></script>
@@ -190,8 +190,8 @@
   let metal='Aluminium'; selM.value=metal; selM.onchange=()=>{metal=selM.value;render()};
 
   const tenorRank=t=>t==='Cash'?0:t==='3-month'?1:t==='15-month'?2:/^Dec-\d\d$/.test(t)?10+(+t.slice(4)):99;
-  const tenorPT=t=>t==='Cash'?'Agora':t==='3-month'?'Daqui a 3 meses':t==='15-month'?'Daqui a 15 meses':/^Dec-/.test(t)?'Dez/20'+t.slice(4):t;
-  const tenorShort=t=>t==='Cash'?'Agora':t==='3-month'?'3 meses':t==='15-month'?'15 meses':/^Dec-/.test(t)?'dez/'+t.slice(4):t;
+  const tenorPT=t=>t==='Cash'?'Cash':t==='3-month'?'3 meses':t==='15-month'?'15 meses':/^Dec-/.test(t)?'Dez/20'+t.slice(4):t;
+  const tenorShort=t=>t==='Cash'?'Cash':t==='3-month'?'3 meses':t==='15-month'?'15 meses':/^Dec-/.test(t)?'dez/'+t.slice(4):t;
 
   function render(){
     const D=db[metal]; const dates=Object.keys(D).sort(); const last=dates.at(-1); const cur=D[last];
@@ -209,17 +209,18 @@
     const pctl=sorted.filter(v=>v<=diff).length/sorted.length*100;
     const [y,mo,da]=last.split('-'); const dataExt=`${+da} de ${MESES[+mo-1]} de ${y}`;
 
-    $('#sub').textContent=`Preços oficiais da LME em US$ por tonelada · atualizado com o pregão de ${dataExt} · histórico desde ${fmtD(dates[0])}`;
+    $('#title').textContent=`${name}: curva de preços na LME`;
+    $('#sub').textContent=(regime==='bw'?`Backwardation de ${fmt(-diff)} US$/t entre Cash e 3 meses`:regime==='ct'?`Contango de ${fmt(diff)} US$/t entre Cash e 3 meses`:`Curva plana entre Cash e 3 meses`)+` no pregão de ${fmtD(last)} · LME Official Prices, US$/t, desde ${fmtD(dates[0])}`;
     $('#asof').textContent='';
-    const pill=$('#pill'); pill.className='pill '+regime; pill.textContent=regime==='bw'?'Mercado em backwardation':regime==='ct'?'Mercado em contango':'Curva plana';
+    const pill=$('#pill'); pill.className='pill '+regime; pill.textContent=regime==='bw'?'Backwardation':regime==='ct'?'Contango':'Curva plana';
     $('#headline').innerHTML=regime==='bw'
-      ?`O ${name.toLowerCase()} para <b>entrega imediata está valendo mais</b> do que para entrega daqui a 3 meses: quem precisa do metal agora paga um prêmio de <b>US$ ${fmt(-diff)} por tonelada</b> (${fmt(-pct,1)}%).`
-      :regime==='ct'?`O ${name.toLowerCase()} para <b>entrega daqui a 3 meses está mais caro</b> do que para entrega imediata: esperar custa <b>US$ ${fmt(diff)} por tonelada</b> (${fmt(pct,1)}%), o que reflete juros e armazenagem.`
-      :`O ${name.toLowerCase()} está valendo praticamente o mesmo para entrega imediata e para daqui a 3 meses.`;
+      ?`<b>Cash acima do 3 meses.</b> O ${name.toLowerCase()} para entrega imediata é negociado a US$ ${fmt(cash)}/t, <b>${fmt(-diff)} US$/t (${fmt(-pct,1)}%) acima</b> do contrato de 3 meses: o mercado paga prêmio pela disponibilidade imediata.`
+      :regime==='ct'?`<b>3 meses acima do Cash.</b> O ${name.toLowerCase()} para entrega em 3 meses é negociado a US$ ${fmt(m3)}/t, <b>${fmt(diff)} US$/t (${fmt(pct,1)}%) acima</b> do Cash: o prazo incorpora financiamento e armazenagem.`
+      :`<b>Curva plana.</b> O ${name.toLowerCase()} é negociado praticamente ao mesmo preço para entrega imediata e para 3 meses (US$ ${fmt(cash)}/t).`;
     $('#nums').innerHTML=`
-      <div class="num"><div class="l">Entrega agora</div><div class="v">${fmt(cash)}</div><div class="s">US$/t · ${fmtD(last)}</div></div>
-      <div class="num"><div class="l">Daqui a 3 meses</div><div class="v">${fmt(m3)}</div><div class="s">US$/t</div></div>
-      <div class="num ${regime}"><div class="l">Diferença (3 meses − agora)</div><div class="v">${fmtS(diff)}</div><div class="s">${fmtS(pct,1)}% · ${regime==='bw'?'backwardation':regime==='ct'?'contango':'plana'}</div></div>`;
+      <div class="num"><div class="l">Cash</div><div class="v">${fmt(cash)}</div><div class="s">US$/t · ${fmtD(last)}</div></div>
+      <div class="num"><div class="l">3 meses</div><div class="v">${fmt(m3)}</div><div class="s">US$/t</div></div>
+      <div class="num ${regime}"><div class="l">Spread 3M − Cash</div><div class="v">${fmtS(diff)}</div><div class="s">${fmtS(pct,1)}% · ${regime==='bw'?'backwardation':regime==='ct'?'contango':'curva plana'}</div></div>`;
     $('#bCt').style.display=regime==='ct'?'':'none'; $('#bBw').style.display=regime==='bw'?'':'none';
     $('#cCt').classList.toggle('on',regime==='ct'); $('#cBw').classList.toggle('on',regime==='bw');
 
@@ -229,18 +230,18 @@
     let g=`<defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="${css('--critical')}"/><stop offset=".5" stop-color="${css('--grid')}"/><stop offset="1" stop-color="${css('--good')}"/></linearGradient></defs>`;
     g+=`<rect x="${x0}" y="${ty}" width="${x1-x0}" height="${th}" rx="${th/2}" fill="url(#gr)"/>`;
     g+=`<rect x="${xr(q(.25))}" y="${ty-6}" width="${Math.max(6,xr(q(.75))-xr(q(.25)))}" height="${th+12}" rx="4" fill="rgba(0,0,0,.18)"/>`;
-    g+=`<text x="${xr((q(.25)+q(.75))/2)}" y="${ty-11}" text-anchor="middle" fill="${css('--text-secondary')}" font-size="11">faixa normal</text>`;
+    g+=`<text x="${xr((q(.25)+q(.75))/2)}" y="${ty-11}" text-anchor="middle" fill="${css('--text-secondary')}" font-size="11">faixa central (P25–P75)</text>`;
     g+=`<line x1="${xr(0)}" y1="${ty-8}" x2="${xr(0)}" y2="${ty+th+8}" stroke="${css('--text-secondary')}"/>`;
-    const marks=[]; if(w1!=null) marks.push({v:w1,l:'há 1 semana',c:css('--text-secondary')}); if(m1!=null) marks.push({v:m1,l:'há 1 mês',c:css('--text-secondary')}); marks.push({v:avg250,l:'média 12 m',c:css('--s1')}); const avgAll=vals.reduce((a,b)=>a+b,0)/vals.length; marks.push({v:avgAll,l:`média desde ${S[0].d.slice(0,4)}`,c:css('--s4')});
+    const marks=[]; if(w1!=null) marks.push({v:w1,l:'1 semana',c:css('--text-secondary')}); if(m1!=null) marks.push({v:m1,l:'1 mês',c:css('--text-secondary')}); marks.push({v:avg250,l:'média 12 meses',c:css('--s1')}); const avgAll=vals.reduce((a,b)=>a+b,0)/vals.length; marks.push({v:avgAll,l:`média desde ${S[0].d.slice(0,4)}`,c:css('--s4')});
     marks.sort((a,b)=>a.v-b.v); const placed=[];
     marks.forEach(m=>{ const x=xr(m.v); const tx=Math.max(x0+48,Math.min(x1-48,x)); let lvl=0; while(placed.some(p=>p.lvl===lvl&&Math.abs(p.x-tx)<100)) lvl++; placed.push({x:tx,lvl}); const dy=lvl*13;
       g+=`<line x1="${x}" y1="${ty+th+2}" x2="${x}" y2="${ty+th+14+dy}" stroke="${m.c}" stroke-width="2"/><text x="${tx}" y="${ty+th+27+dy}" text-anchor="middle" fill="${m.c}" font-size="11">${m.l} ${fmtS(m.v)}</text>`; });
     const xc=xr(diff); const col=regime==='bw'?css('--critical'):regime==='ct'?css('--good'):css('--text-secondary');
     g+=`<circle cx="${xc}" cy="${ty+th/2}" r="11" fill="${col}" stroke="${css('--surface-1')}" stroke-width="3"/>`;
-    const lx=Math.max(x0+40,Math.min(x1-40,xc)); g+=`<text x="${lx}" y="${ty-26}" text-anchor="middle" font-weight="700" font-size="15" fill="${col}">hoje ${fmtS(diff)} US$/t</text>`;
-    g+=`<text x="${x0}" y="${H-4}" fill="${css('--critical')}" font-weight="700" font-size="11.5">Backwardation forte</text><text x="${x1}" y="${H-4}" text-anchor="end" fill="${css('--good')}" font-weight="700" font-size="11.5">Contango forte</text>`;
+    const lx=Math.max(x0+40,Math.min(x1-40,xc)); g+=`<text x="${lx}" y="${ty-26}" text-anchor="middle" font-weight="700" font-size="15" fill="${col}">atual ${fmtS(diff)} US$/t</text>`;
+    g+=`<text x="${x0}" y="${H-4}" fill="${css('--critical')}" font-weight="700" font-size="11.5">Backwardation</text><text x="${x1}" y="${H-4}" text-anchor="end" fill="${css('--good')}" font-weight="700" font-size="11.5">Contango</text>`;
     $('#gauge').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
-    $('#gaugeNote').textContent=`Hoje está mais ${regime==='bw'?'inclinado para backwardation':'inclinado para contango'} do que ${fmt(regime==='bw'?100-pctl:pctl,0)}% dos dias desde ${fmtD(S[0].d)}. A faixa cinza marca o intervalo "normal" (metade central dos dias). Extremos da base: ${fmtS(vals[minI])} em ${fmtD(S[minI].d)} e ${fmtS(vals[maxI])} em ${fmtD(S[maxI].d)}.`;
+    $('#gaugeNote').textContent=`Spread de ${fmtD(last)} contra a distribuição desde ${fmtD(S[0].d)}: mais inclinado para ${regime==='bw'?'backwardation':'contango'} que ${fmt(regime==='bw'?100-pctl:pctl,0)}% dos pregões. Faixa cinza: metade central das observações. Mínimo ${fmtS(vals[minI])} (${fmtD(S[minI].d)}); máximo ${fmtS(vals[maxI])} (${fmtD(S[maxI].d)}).`;
 
     // ---- escada ----
     const steps=tenors.map(t=>({t,p:cur[t]}));
@@ -255,13 +256,14 @@
     });
     $('#stairs').innerHTML=`<svg viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" style="height:${SH}px">${s}</svg>`;
     const firstDown=steps.findIndex((x,i)=>i>0&&x.p<steps[i-1].p)>0, laterUp=steps.some((x,i)=>i>1&&x.p>steps[i-1].p);
-    $('#stairLead').textContent=regime==='bw'
-      ?`A escada desce no começo: entregar agora vale mais do que entregar depois.${laterUp?' Nos prazos mais longos ela volta a subir — o aperto está concentrado no curto prazo.':''}`
-      :regime==='ct'?`A escada sobe: cada entrega mais distante custa um pouco mais, como numa compra parcelada.${steps.some((x,i)=>i>0&&x.p<steps[i-1].p)?' Em algum ponto ela recua, sinal de que a pressão está em um prazo específico.':''}`
-      :'A escada está quase plana: o mercado está pagando praticamente o mesmo para qualquer prazo de entrega.';
+    const farT=steps.at(-1); const farD=farT.p-cash;
+    $('#stairLead').innerHTML=regime==='bw'
+      ?`<b>Curva invertida no curto prazo.</b> Cash a US$ ${fmt(cash)}/t e 3 meses a ${fmt(m3)}.${laterUp?` A partir dos vencimentos longos a curva volta a subir (${tenorPT(farT.t)} a ${fmt(farT.p)}, ${fmtS(farD)} contra o Cash): o aperto está concentrado até 3 meses.`:` A inversão se estende até ${tenorPT(farT.t)} (${fmt(farT.p)}, ${fmtS(farD)} contra o Cash).`}`
+      :regime==='ct'?`<b>Curva ascendente.</b> Cash a US$ ${fmt(cash)}/t, 3 meses a ${fmt(m3)} e ${tenorPT(farT.t)} a ${fmt(farT.p)} (${fmtS(farD)} contra o Cash).${steps.some((x,i)=>i>0&&x.p<steps[i-1].p)?' Há um degrau negativo entre vencimentos, o que indica pressão localizada em um prazo específico.':''}`
+      :`<b>Curva plana.</b> Diferenças entre vencimentos inferiores a ${fmt(Math.max(...steps.map(x=>Math.abs(x.p-cash))))} US$/t; o prazo de entrega pouco altera o preço.`;
 
     // ---- curva hoje vs referências ----
-    const refDates=[{l:'Hoje',d:last,c:regime==='bw'?css('--critical'):css('--good'),w:3},{l:'Há 1 semana',d:dates.at(-6),c:css('--s1'),w:2},{l:'Há 1 mês',d:dates.at(-22),c:css('--s2'),w:2},{l:'Há 1 ano',d:dates.length>250?dates.at(-251):null,c:css('--s4'),w:2},{l:'Há 3 anos',d:dates.length>750?dates.at(-751):null,c:css('--text-secondary'),w:2}].filter(r=>r.d&&D[r.d]);
+    const refDates=[{l:'Atual',d:last,c:regime==='bw'?css('--critical'):css('--good'),w:3},{l:'1 semana',d:dates.at(-6),c:css('--s1'),w:2},{l:'1 mês',d:dates.at(-22),c:css('--s2'),w:2},{l:'1 ano',d:dates.length>250?dates.at(-251):null,c:css('--s4'),w:2},{l:'3 anos',d:dates.length>750?dates.at(-751):null,c:css('--text-secondary'),w:2}].filter(r=>r.d&&D[r.d]);
     const ctenors=tenors.filter(t=>refDates.every(r=>D[r.d][t]!=null));
     const CW=Math.max($('#curve').clientWidth||800,600), CH=300, cl=56, cr=140, ct=18, cb=40;
     const allP=refDates.flatMap(r=>ctenors.map(t=>D[r.d][t])); let cmin=Math.min(...allP), cmax=Math.max(...allP); const cpad=(cmax-cmin)*0.12||10; cmin-=cpad; cmax+=cpad;
@@ -271,7 +273,7 @@
     for(let v=Math.ceil(cmin/cstep)*cstep;v<=cmax;v+=cstep) c+=`<line x1="${cl}" x2="${CW-cr}" y1="${yC(v)}" y2="${yC(v)}" stroke="${css('--grid')}"/><text x="${cl-8}" y="${yC(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${fmt(v)}</text>`;
     ctenors.forEach((t,i)=>{ c+=`<line x1="${xC(i)}" x2="${xC(i)}" y1="${ct}" y2="${CH-cb}" stroke="${css('--grid')}" stroke-dasharray="2 4"/><text x="${xC(i)}" y="${CH-cb+20}" text-anchor="middle" fill="${css('--text-secondary')}" font-size="12.5">${tenorPT(t)}</text>`; });
     const ends=[];
-    refDates.forEach(r=>{ const pts=ctenors.map((t,i)=>[xC(i),yC(D[r.d][t])]); c+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="${r.c}" stroke-width="${r.w}" stroke-linejoin="round" opacity="${r.l==='Hoje'?1:.85}"/>`; pts.forEach(p=>{c+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r.l==='Hoje'?4.5:3.5}" fill="${r.c}" stroke="${css('--surface-1')}" stroke-width="2"/>`}); ends.push({x:pts.at(-1)[0],y:pts.at(-1)[1],l:`${r.l} (${fmtD(r.d).slice(0,5)})`,c:r.c}); });
+    refDates.forEach(r=>{ const pts=ctenors.map((t,i)=>[xC(i),yC(D[r.d][t])]); c+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="${r.c}" stroke-width="${r.w}" stroke-linejoin="round" opacity="${r.l==='Atual'?1:.85}"/>`; pts.forEach(p=>{c+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r.l==='Atual'?4.5:3.5}" fill="${r.c}" stroke="${css('--surface-1')}" stroke-width="2"/>`}); ends.push({x:pts.at(-1)[0],y:pts.at(-1)[1],l:`${r.l} (${fmtD(r.d).slice(0,5)})`,c:r.c}); });
     ends.sort((a,b)=>a.y-b.y); for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<14) ends[i].y=ends[i-1].y+14; for(let i=ends.length-2;i>=0;i--) if(ends[i+1].y-ends[i].y<14) ends[i].y=ends[i+1].y-14;
     ends.forEach(e=>{ c+=`<text x="${e.x+8}" y="${e.y+4}" fill="${e.c}" font-weight="700" font-size="12">${e.l}</text>`; });
     c+=`<line id="curveX" x1="0" x2="0" y1="${ct}" y2="${CH-cb}" stroke="${css('--text-secondary')}" stroke-dasharray="2 3" style="display:none"/><rect x="${cl}" y="${ct}" width="${CW-cl-cr}" height="${CH-ct-cb}" fill="transparent"/>`;
@@ -279,14 +281,14 @@
     const csvg=$('#curve svg'), ctip=$('#curveTip'), cxl=$('#curveX');
     csvg.onmousemove=ev=>{const r=csvg.getBoundingClientRect();const px=(ev.clientX-r.left)*CW/r.width;let i=Math.round((px-cl)/((CW-cl-cr)/(ctenors.length-1)));i=Math.max(0,Math.min(ctenors.length-1,i));cxl.setAttribute('x1',xC(i));cxl.setAttribute('x2',xC(i));cxl.style.display='';const t=ctenors[i];ctip.innerHTML=`<b>${tenorPT(t)}</b>`+refDates.map(rd=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${rd.c};vertical-align:middle;margin-right:5px"></i>${rd.l}</span><span>${fmt(D[rd.d][t])}</span></div>`).join('');ctip.style.display='block';const ex=ev.clientX-$('#curve').getBoundingClientRect().left;ctip.style.left=(ex+14+ctip.offsetWidth>$('#curve').clientWidth?ex-ctip.offsetWidth-10:ex+14)+'px';ctip.style.top=(ev.clientY-$('#curve').getBoundingClientRect().top-10)+'px';};
     csvg.onmouseleave=()=>{ctip.style.display='none';cxl.style.display='none'};
-    const r1=refDates.find(r=>r.l==='Há 1 mês'); 
+    const r1=refDates.find(r=>r.l==='1 mês'); 
     if(r1){ const dC=cash-D[r1.d]['Cash'], d3=m3-D[r1.d]['3-month']; const sNow=diff, sThen=D[r1.d]['3-month']-D[r1.d]['Cash'];
       const steeper=Math.abs(sNow)>Math.abs(sThen)&&Math.sign(sNow)===Math.sign(sThen); const flipped=Math.sign(sNow)!==Math.sign(sThen)&&sThen!==0;
-      $('#curveLead').innerHTML=`Em um mês, o preço para entrega imediata ${dC>=0?'subiu':'caiu'} <b>${fmt(Math.abs(dC))} US$/t</b> e o de 3 meses ${d3>=0?'subiu':'caiu'} <b>${fmt(Math.abs(d3))}</b>. ${flipped?`A curva <b>mudou de lado</b>: era ${sThen<0?'backwardation':'contango'} de ${fmt(Math.abs(sThen))} e virou ${sNow<0?'backwardation':'contango'} de ${fmt(Math.abs(sNow))}.`:steeper?`A escada ficou <b>mais inclinada</b>: a diferença entre agora e 3 meses foi de ${fmtS(sThen)} para ${fmtS(sNow)} US$/t.`:`A escada ficou <b>menos inclinada</b>: a diferença entre agora e 3 meses foi de ${fmtS(sThen)} para ${fmtS(sNow)} US$/t.`}`; }
+      $('#curveLead').innerHTML=`<b>Variação em um mês.</b> Cash ${dC>=0?'subiu':'caiu'} ${fmt(Math.abs(dC))} US$/t e o 3 meses ${d3>=0?'subiu':'caiu'} ${fmt(Math.abs(d3))} desde ${fmtD(r1.d)}. ${flipped?`<b>Mudança de regime.</b> A curva passou de ${sThen<0?'backwardation':'contango'} de ${fmt(Math.abs(sThen))} US$/t para ${sNow<0?'backwardation':'contango'} de ${fmt(Math.abs(sNow))}.`:steeper?`<b>Spread mais aberto.</b> O spread Cash–3M passou de ${fmtS(sThen)} para ${fmtS(sNow)} US$/t.`:`<b>Spread mais estreito.</b> O spread Cash–3M passou de ${fmtS(sThen)} para ${fmtS(sNow)} US$/t.`}`; }
     else $('#curveLead').textContent='';
 
     // ---- histórico (janela selecionável; padrão: desde 2021) ----
-    const histN=+(localStorage.getItem('simples_hist')||99999); [...$('#histSeg').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===histN));
+    let histN=99999; try{histN=+(localStorage.getItem('simples_hist')||99999);}catch(e){} [...$('#histSeg').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===histN));
     const Hs=S.slice(-histN); const HW=Math.max($('#hist').clientWidth||800,600), HH=260, hl=56, hr=20, ht=16, hb=36;
     const vmin=Math.min(0,...Hs.map(x=>x.v)), vmax=Math.max(0,...Hs.map(x=>x.v)); const pad=(vmax-vmin)*0.1;
     const xH=i=>hl+i*(HW-hl-hr)/(Hs.length-1), yH=v=>ht+(vmax+pad-v)/((vmax+pad)-(vmin-pad))*(HH-ht-hb);
@@ -308,38 +310,39 @@
     svg.onmouseleave=()=>{tip.style.display='none';xl.style.display='none'};
     const bwDays=Hs.filter(x=>x.v<0).length; const avgH=Hs.reduce((a,b)=>a+b.v,0)/Hs.length; const hMin=Hs.reduce((a,b)=>b.v<a.v?b:a), hMax=Hs.reduce((a,b)=>b.v>a.v?b:a);
     const winLabel=histN===250?'nos últimos 12 meses':histN===750?'nos últimos 3 anos':`desde ${fmtD(Hs[0].d)}`;
-    $('#histLead').innerHTML=`Hoje a diferença é de <b>${fmtS(diff)} US$/t</b>. ${m1!=null?`Há um mês era ${fmtS(m1)}`:''}${y1!=null?`; há um ano, ${fmtS(y1)}`:''}. ${winLabel.charAt(0).toUpperCase()+winLabel.slice(1)}, a média foi ${fmtS(avgH)} e o mercado passou <b>${fmt(bwDays/Hs.length*100)}% dos dias em backwardation</b>; o maior contango foi ${fmtS(hMax.v)} (${fmtD(hMax.d)}) e a backwardation mais funda, ${fmtS(hMin.v)} (${fmtD(hMin.d)}).${(diff<q(.1)||diff>q(.9))?' O nível de hoje está entre os mais extremos desde 2021.':''}`;
+    $('#histLead').innerHTML=`<b>Spread de ${fmtS(diff)} US$/t em ${fmtD(last)}</b>${m1!=null?`; ${fmtS(m1)} há um mês`:''}${y1!=null?`; ${fmtS(y1)} há um ano`:''}. <b>${winLabel.charAt(0).toUpperCase()+winLabel.slice(1)}:</b> média de ${fmtS(avgH)} US$/t, ${fmt(bwDays/Hs.length*100)}% dos pregões em backwardation; máximo ${fmtS(hMax.v)} (${fmtD(hMax.d)}) e mínimo ${fmtS(hMin.v)} (${fmtD(hMin.d)}).${(diff<q(.1)||diff>q(.9))?` O nível atual está no percentil ${fmt(pctl,0)} da base desde ${fmtD(S[0].d)}.`:''}`;
 
     // ---- prática ----
     const lot=100; const money=Math.abs(diff)*lot;
-    $('#practLead').innerHTML=`Em números: para um lote de ${lot} toneladas de ${name.toLowerCase()}, a diferença entre o preço para agora e para daqui a 3 meses é de <b>US$ ${fmt(money)}</b> ${regime==='bw'?'a favor de quem pode esperar':regime==='ct'?'a mais para quem compra para depois':''}.`;
+    $('#practLead').innerHTML=`<b>Ordem de grandeza.</b> Para ${lot} t de ${name.toLowerCase()}, o spread Cash–3M equivale a <b>US$ ${fmt(money)}</b>${regime==='bw'?' de desconto na compra a prazo em relação à imediata':regime==='ct'?' de custo adicional na compra a prazo em relação à imediata':''}.`;
+    const aa=diff/cash*365/91*100;
     const C=regime==='bw'?[
-      ['Quem precisa comprar agora','Paga o prêmio do curto prazo. O preço para entregas futuras está menor, então o custo de "ter o metal já" é visível e mensurável.'],
-      ['Quem pode esperar','A curva está a favor: as entregas mais distantes custam menos. Mas o prêmio do curto prazo tende a diminuir se a falta de metal passar — e o preço base pode subir ou descer.'],
-      ['Quem tem metal em estoque','Estoque vale mais do que o metal "no papel" para o futuro. É o cenário em que carregar estoque é recompensado, não penalizado.'],
-      ['Quem tem contrato indexado à LME (ex.: média M-1)','O preço do contrato segue o preço à vista, que está inflado pelo prêmio do curto prazo. Vale acompanhar se o prêmio está se desfazendo ao longo do mês.'],
+      ['Compra imediata',`Paga o prêmio do curto prazo: ${fmt(-diff)} US$/t (${fmt(-pct,1)}%) acima do vencimento de 3 meses. O custo da disponibilidade imediata é mensurável e está no preço.`],
+      ['Compra a prazo',`A curva favorece a postergação: os vencimentos mais distantes são negociados com desconto. O prêmio do curto prazo tende a se desfazer com a normalização da oferta; a direção do preço base é uma variável independente.`],
+      ['Estoque próprio','O metal disponível vale mais que o contrato para entrega futura. Neste regime a curva remunera o carrego do estoque.'],
+      ['Contrato indexado (média M-1)','A média mensal do Cash incorpora o prêmio do curto prazo enquanto a backwardation durar. A evolução do spread ao longo do mês de apuração determina o preço final.'],
     ]:regime==='ct'?[
-      ['Quem precisa comprar agora','Está no ponto mais barato da curva: o preço à vista é o menor. Comprar hoje evita pagar o "juro" embutido nos prazos mais longos.'],
-      ['Quem pode esperar','Esperar tem um custo conhecido: a diferença entre o preço de hoje e o futuro reflete juros e armazenagem de quem segura o metal.'],
-      ['Quem tem metal em estoque','Carregar estoque custa, e a curva paga por isso: vender o metal para entrega futura embute esse custo no preço.'],
-      ['Quem tem contrato indexado à LME (ex.: média M-1)','O preço do contrato segue o preço à vista, que neste cenário é o ponto mais baixo da curva — sem prêmio de escassez embutido.'],
+      ['Compra imediata',`O Cash é o ponto mais baixo da curva: a compra imediata evita o custo de carrego de ${fmt(diff)} US$/t embutido no vencimento de 3 meses.`],
+      ['Compra a prazo',`Postergar tem custo conhecido: contango de ${fmt(diff)} US$/t, equivalente a ${fmt(aa,1)}% a.a. sobre o preço, a comparar com o custo próprio de financiamento e armazenagem.`],
+      ['Estoque próprio','A curva compensa o carrego: a venda para vencimento futuro incorpora financiamento e armazenagem ao preço.'],
+      ['Contrato indexado (média M-1)','A média mensal do Cash segue o ponto mais baixo da curva, sem prêmio de escassez.'],
     ]:[
-      ['Quem precisa comprar agora','Não há prêmio nem desconto relevante por prazo: o momento da entrega pouco altera o preço.'],
-      ['Quem pode esperar','Esperar não está nem caro nem barato pela curva; o que vai mandar é a direção do preço base.'],
-      ['Quem tem metal em estoque','A curva não recompensa nem penaliza o estoque neste momento.'],
-      ['Quem tem contrato indexado à LME','O preço do contrato segue o preço à vista, sem distorção de prazo.'],
+      ['Compra imediata','Sem prêmio nem desconto relevante por prazo: a data de entrega pouco altera o preço.'],
+      ['Compra a prazo','A curva não cobra nem remunera a postergação; a direção do preço base é o fator determinante.'],
+      ['Estoque próprio','A curva não remunera nem penaliza o carrego do estoque neste momento.'],
+      ['Contrato indexado (média M-1)','A média mensal do Cash segue a curva sem distorção de prazo.'],
     ];
     $('#pract').innerHTML=C.map(([t,p])=>`<div class="card"><h4>${t}</h4><p>${p}</p></div>`).join('');
 
     // stairs tooltip
     const ss=$('#stairs svg'), stip=$('#stairsTip');
-    ss.onmousemove=ev=>{const r=ss.getBoundingClientRect();const px=(ev.clientX-r.left)*SW/r.width;const i=Math.max(0,Math.min(steps.length-1,Math.floor((px-pl)/bw)));const st=steps[i];stip.innerHTML=`<b>${tenorPT(st.t)}</b><br>US$ ${fmt(st.p)}/t<br>vs. agora: ${fmtS(st.p-cash)} (${fmtS((st.p/cash-1)*100,1)}%)`;stip.style.display='block';const ex=ev.clientX-$('#stairs').getBoundingClientRect().left;stip.style.left=(ex+14+stip.offsetWidth>$('#stairs').clientWidth?ex-stip.offsetWidth-10:ex+14)+'px';stip.style.top=(ev.clientY-$('#stairs').getBoundingClientRect().top-10)+'px';};
+    ss.onmousemove=ev=>{const r=ss.getBoundingClientRect();const px=(ev.clientX-r.left)*SW/r.width;const i=Math.max(0,Math.min(steps.length-1,Math.floor((px-pl)/bw)));const st=steps[i];stip.innerHTML=`<b>${tenorPT(st.t)}</b><br>US$ ${fmt(st.p)}/t<br>vs. Cash: ${fmtS(st.p-cash)} (${fmtS((st.p/cash-1)*100,1)}%)`;stip.style.display='block';const ex=ev.clientX-$('#stairs').getBoundingClientRect().left;stip.style.left=(ex+14+stip.offsetWidth>$('#stairs').clientWidth?ex-stip.offsetWidth-10:ex+14)+'px';stip.style.top=(ev.clientY-$('#stairs').getBoundingClientRect().top-10)+'px';};
     ss.onmouseleave=()=>{stip.style.display='none'};
   }
   render();
 
   window.setupExport({product:'StoneX Metais & Câmbio', sources:'Fonte: LME Official Prices', selector:'main section'});
-  document.getElementById('histSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;localStorage.setItem('simples_hist',b.dataset.n);render();};
+  document.getElementById('histSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('simples_hist',b.dataset.n);}catch(x){}render();};
   let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150)});
 })();
 </script>

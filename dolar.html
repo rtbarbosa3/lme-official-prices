@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StoneX | Dólar (PTAX) — o câmbio e o preço do metal em reais</title>
+<title>StoneX | Dólar: PTAX e preço do metal em reais</title>
 <style>
   :root{
     color-scheme: light;
@@ -83,23 +83,23 @@
 <nav><a href="simples.html">Visão simples</a><a href="index.html">Painel técnico</a><a href="dolar.html" class="on">Dólar</a><a href="analises.html">Análises</a></nav>
 <main>
   <header>
-    <h1>Dólar (PTAX) — o câmbio e o preço do metal em reais</h1>
+    <h1>Dólar: PTAX e preço do metal em reais</h1>
     <div class="sub" id="sub">Carregando…</div>
   </header>
   <div id="err"></div>
-  <div class="ctl"><label for="metal">Metal (para a tonelada em reais)</label><select id="metal"></select><button class="xall" id="xall">Exportar página em PDF</button></div>
+  <div class="ctl"><label for="metal">Metal (preço em reais)</label><select id="metal"></select><button class="xall" id="xall">Exportar página em PDF</button></div>
 
   <section>
-    <h2>O dólar hoje</h2>
-    <p class="lead">PTAX de venda do Banco Central — a taxa que os contratos usam. Variações contra pregões anteriores.</p>
+    <h2>PTAX</h2>
+    <p class="lead">Taxa de venda apurada pelo Banco Central, referência dos contratos indexados. Variações contra pregões anteriores.</p>
     <div class="nums" id="fxNums"></div>
     <div class="rel"><div id="ruler" style="max-width:760px;margin:0 auto"></div><div class="muted" style="text-align:center" id="rulerNote"></div></div>
     <div class="rel" style="margin-top:14px"><div id="fxChart"></div><div class="tip" id="fxTip"></div></div>
-    <p class="muted" style="margin:8px 0 0">Linha: PTAX de venda, últimos 24 meses. Faixa cinza: intervalo P25–P75 dos últimos 12 meses.</p>
+    <p class="muted" style="margin:8px 0 0">PTAX de venda (R$/US$), últimos 24 meses; faixa cinza: P25–P75 dos últimos 12 meses. Fonte: BCB. Elaboração: StoneX.</p>
   </section>
 
   <section>
-    <h2>A média do mês — o "dólar M-1" dos contratos</h2>
+    <h2>Média mensal da PTAX (referência M-1)</h2>
     <p class="lead" id="m1Lead"></p>
     <div class="nums" id="m1Nums"></div>
     <div class="two">
@@ -109,33 +109,33 @@
   </section>
 
   <section>
-    <h2>A tonelada em reais</h2>
+    <h2>Preço do metal em reais</h2>
     <p class="lead" id="brlLead"></p>
     <div class="nums" id="brlNums"></div>
     <div class="two">
-      <div><div class="muted" style="margin-bottom:6px">De onde veio a variação do mês (média do mês até agora vs. mês anterior)</div><div class="rel"><div id="decompChart"></div></div></div>
-      <div><div class="muted" style="margin-bottom:6px">Todos os metais (Cash, US$/t × PTAX venda)</div><div class="tablewrap"><table id="brlTable"></table></div></div>
+      <div><div class="muted" style="margin-bottom:6px">Decomposição da variação mensal: média do mês em curso contra o mês anterior (metal × câmbio)</div><div class="rel"><div id="decompChart"></div></div></div>
+      <div><div class="muted" style="margin-bottom:6px">Todos os metais: Cash (US$/t) × PTAX de venda</div><div class="tablewrap"><table id="brlTable"></table></div></div>
     </div>
-    <div class="rel" style="margin-top:16px"><div class="muted" style="margin-bottom:6px">Últimos 24 meses, início = 100: metal em dólar, dólar e metal em reais</div><div id="idxChart"></div><div class="tip" id="idxTip"></div></div>
+    <div class="rel" style="margin-top:16px"><div class="muted" style="margin-bottom:6px">Índice (início = 100), últimos 24 meses: metal em US$, PTAX e metal em R$. Fonte: LME, BCB. Elaboração: StoneX.</div><div id="idxChart"></div><div class="tip" id="idxTip"></div></div>
   </section>
 
   <section>
-    <h2>Travar o dólar custa quanto? A curva do dólar</h2>
-    <p class="lead">Diferente dos metais, o dólar futuro está <b>sempre</b> acima do à vista — contango por construção: quem vende dólar para o futuro recebe o juro em reais (CDI) e abre mão do juro em dólar (SOFR). A diferença entre as duas taxas é o prêmio do futuro.</p>
+    <h2>Curva do dólar: custo do hedge cambial</h2>
+    <p class="lead">O dólar a termo é negociado acima do à vista pelo diferencial de juros: quem vende dólar para data futura recebe o CDI e abre mão da SOFR. A curva abaixo aplica a paridade coberta de juros com as taxas do dia.</p>
     <div class="nums" id="fwdNums"></div>
     <div class="two">
       <div class="rel"><div id="fwdChart"></div><div class="tip" id="fwdTip"></div></div>
       <div class="tablewrap"><table id="fwdTable"></table></div>
     </div>
-    <p class="muted" style="margin:10px 0 0">Aproximação pela paridade de juros (CDI × SOFR). O mercado (NDF, dólar futuro na B3) usa o "cupom cambial", que pode ficar um pouco acima ou abaixo da SOFR; a conta serve para ter a ordem de grandeza do custo de travar.</p>
+    <p class="muted" style="margin:10px 0 0">Aproximação pela paridade coberta de juros (CDI × SOFR). O mercado de NDF e o dólar futuro da B3 negociam o cupom cambial, que pode diferir da SOFR; os valores indicam a ordem de grandeza do custo de travar. Fonte: BCB, NY Fed. Elaboração: StoneX.</p>
   </section>
 
   <section class="faq">
-    <h2>Perguntas rápidas</h2>
-    <details><summary>O que é a PTAX?</summary><p>É a taxa de câmbio de referência calculada pelo Banco Central todo dia útil, a partir de consultas a bancos ao longo do dia, e divulgada por volta das 13h10. Contratos de metal, exportação e derivativos quase sempre usam a PTAX de venda, não a cotação da tela do noticiário.</p></details>
-    <details><summary>Por que os contratos usam a média do mês anterior ("M-1")?</summary><p>Para que o preço não dependa de um único dia. A fórmula típica é LME média do mês anterior × PTAX média do mês anterior. Por isso a média "em formação" importa: enquanto o mês não fecha, cada dia muda um pouco o preço do mês seguinte.</p></details>
-    <details><summary>Por que o dólar futuro é sempre mais caro?</summary><p>Porque o juro em reais é maior que o juro em dólar. Quem trava o dólar para daqui a um ano está, na prática, trocando um juro pelo outro — e o mercado cobra essa diferença no preço futuro. Não é previsão de alta: é custo de carregar a posição.</p></details>
-    <details><summary>O que é um NDF?</summary><p><i>Non-deliverable forward</i>: um contrato que trava a taxa de câmbio para uma data futura sem troca física de moeda — no vencimento liquida-se só a diferença entre a taxa travada e a PTAX do dia. É o instrumento mais comum para empresas protegerem compras ou vendas em dólar.</p></details>
+    <h2>Definições</h2>
+    <details><summary>PTAX</summary><p>Taxa de câmbio de referência apurada pelo Banco Central em cada dia útil, a partir de consultas a dealers ao longo do dia, e divulgada por volta das 13h10. Contratos de metais, exportação e derivativos utilizam, em regra, a PTAX de venda.</p></details>
+    <details><summary>Média M-1</summary><p>Média aritmética da PTAX de venda dos dias úteis do mês anterior. A fórmula usual dos contratos indexados é LME média do mês anterior × PTAX média do mês anterior; a média em formação antecipa o preço do mês seguinte.</p></details>
+    <details><summary>Diferencial de juros e dólar a termo</summary><p>O preço a termo do dólar reflete a diferença entre o juro em reais (CDI) e o juro em dólar (SOFR). O prêmio do termo é custo de carrego da posição, não previsão de alta da moeda.</p></details>
+    <details><summary>NDF</summary><p><i>Non-deliverable forward</i>: contrato que fixa a taxa de câmbio para uma data futura sem entrega física de moeda; no vencimento liquida-se a diferença entre a taxa contratada e a PTAX. Instrumento padrão de proteção de compras e vendas em dólar.</p></details>
   </section>
 </main>
 <footer class="sx narrow"><div class="in"><img src="assets/stonex-logo-white.png" alt="StoneX"><p>Fontes: Banco Central do Brasil (PTAX — Olinda; CDI e Selic — SGS), Federal Reserve Bank of New York (SOFR), FRED (Fed funds), London Metal Exchange (Official Prices, com 1 dia de atraso).</p><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e suas entidades associadas e subsidiárias. As informações deste material foram obtidas de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Este conteúdo é informativo: não é recomendação de negociação, pesquisa de investimento ou oferta de compra ou venda de derivativos ou títulos, e não leva em conta objetivos, situação financeira ou necessidades específicas. Resultados passados não são indicativos de desempenho futuro.</p><details><summary>Aviso legal completo</summary><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e todas as suas entidades associadas e subsidiárias. A StoneX Group Inc. oferece serviços financeiros em todo o mundo por meio de suas subsidiárias, incluindo commodities físicas, títulos, derivativos OTC e negociados em bolsa, gestão de risco, pagamentos globais e produtos em moeda estrangeira, de acordo com a legislação aplicável nas jurisdições em que os serviços são prestados. O grupo de empresas StoneX somente negocia com clientes que satisfaçam os critérios de elegibilidade pertinentes à legislação aplicável a cada empresa específica dentro do grupo. O StoneX Banco de Câmbio é um Banco de Câmbio devidamente registrado no Banco Central do Brasil (“BACEN”) com licença para Banco de Câmbio (4573/2018). A StoneX não é responsável por qualquer redistribuição deste material por terceiros, ou quaisquer decisões comerciais tomadas por pessoas a partir deste material. As informações e/ou fatos contidos neste documento foram obtidos de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Estes materiais representam as opiniões, os pontos de vista e as projeções do autor, salvo se indicado o contrário, e não necessariamente refletem os pontos de vista e estratégias de negociação empregadas pela StoneX. Negociar swaps e derivativos OTC, derivativos negociados em bolsa e opções e títulos envolve riscos substanciais e não é recomendado para todos os investidores. Resultados financeiros passados não são necessariamente indicativos de desempenho futuro. As informações do presente documento não são uma recomendação para negociação nem pesquisa de investimento ou uma oferta de compra ou venda de quaisquer derivativos ou títulos. Elas não levam em conta os seus objetivos específicos de investimento, sua situação financeira ou suas necessidades, e não criam nenhuma obrigação vinculante, junto a nenhuma das empresas da StoneX Group Inc., de realizar qualquer tipo de transação com você. Flutuações nas taxas de câmbio podem ter efeitos adversos sobre o valor ou preço de determinados investimentos, ou sobre a renda derivada de tais investimentos. Os produtos e serviços aqui mencionados podem não estar disponíveis em todas as jurisdições. Reclamações devem ser direcionadas para a Ouvidoria através do e-mail ouvidoria@stonex.com ou através do telefone 0800 9424685 (2ª à 6ª das 9h às 18h). Nenhuma parte deste material pode ser copiada, fotocopiada ou duplicada, de maneira nenhuma, por meio nenhum, nem redistribuída sem o consentimento prévio, por escrito, da StoneX Group Inc.</p></details><div class="copy">© 2026 StoneX Group Inc. Todos os direitos reservados.</div></div></footer>
@@ -163,7 +163,7 @@
   const idx=d=>{let lo=0,hi=N-1,ans=-1;while(lo<=hi){const m=(lo+hi)>>1;if(dates[m]<=d){ans=m;lo=m+1}else hi=m-1}return ans;}; // último índice <= d
   const ptaxOn=d=>{const i=idx(d);return i>=0?P[i].v:null};
   const lastRate=(key)=>{const ds=Object.keys(R).sort();for(let i=ds.length-1;i>=0;i--){const v=R[ds[i]][key];if(v!==''&&v!=null) return {d:ds[i],v:+v}}return null};
-  const [ly,lm,ld]=last.d.split('-'); $('#sub').textContent=`PTAX de venda do Banco Central · fechamento de ${+ld} de ${MESES[+lm-1]} de ${ly} · R$ ${fmt(last.v,4)}`;
+  const [ly,lm,ld]=last.d.split('-'); $('#sub').textContent=`PTAX de venda R$ ${fmt(last.v,4)} em ${fmtD(last.d)} · Banco Central do Brasil · base desde ${fmtD(P[0].d)} · Elaboração: StoneX`;
 
   // ---- feriados nacionais (para contar dias úteis do mês em formação) ----
   const HOL=new Set(['2025-01-01','2025-03-03','2025-03-04','2025-04-18','2025-04-21','2025-05-01','2025-06-19','2025-09-07','2025-10-12','2025-11-02','2025-11-15','2025-11-20','2025-12-25',
@@ -191,7 +191,7 @@
     const xc=xr(last.v); g+=`<circle cx="${xc}" cy="${ty+th/2}" r="11" fill="${css('--s2')}" stroke="${css('--surface-1')}" stroke-width="3"/><text x="${Math.max(x0+60,Math.min(x1-60,xc))}" y="${ty-26}" text-anchor="middle" font-weight="700" font-size="15" fill="${css('--text-primary')}">hoje R$ ${fmt(last.v,4)}</text>`;
     g+=`<text x="${x0}" y="${H-4}" fill="${css('--text-secondary')}" font-weight="700" font-size="11.5">mín 12 m R$ ${fmt(lo,2)} (${fmtD(y12[minI].d).slice(0,5)})</text><text x="${x1}" y="${H-4}" text-anchor="end" fill="${css('--text-secondary')}" font-weight="700" font-size="11.5">máx 12 m R$ ${fmt(hi,2)} (${fmtD(y12[maxI].d).slice(0,5)})</text>`;
     $('#ruler').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
-    $('#rulerNote').textContent=`O dólar de hoje está acima de ${fmt(pctl,0)}% dos fechamentos dos últimos 12 meses.`;
+    $('#rulerNote').textContent=`PTAX de ${fmtD(last.d)} acima de ${fmt(pctl,0)}% dos fechamentos dos últimos 12 meses.`;
   }
   // gráfico 24 meses
   function lineChart(elId,tipId,{series,labels,yFmt,h=260,bands=[],zero=false,tipFn,xEvery}){
@@ -224,8 +224,8 @@
   const [cy,cm]=curK.split('-').map(Number); const dim=new Date(Date.UTC(cy,cm,0)).getUTCDate(); let remaining=0;
   for(let dd=+last.d.slice(8)+1;dd<=dim;dd++){const s=`${curK}-${String(dd).padStart(2,'0')}`; if(isBiz(s)) remaining++;}
   const nCur=months[curK].length, aCur=mavg(curK), aPrev=prevK?mavg(prevK):null; const proj=(aCur*nCur+last.v*remaining)/(nCur+remaining);
-  $('#m1Lead').innerHTML=`Os contratos indexados usam a <b>média da PTAX do mês anterior</b>. A média de ${MESES[cm-1]} está em formação: ${nCur} dia${nCur>1?'s':''} útil${nCur>1?'eis':''} já contados, ${remaining} restante${remaining!==1?'s':''}. Se o dólar ficar onde está, o mês fecha em <b>R$ ${fmt(proj,4)}</b>${aPrev?` (${fmtS((proj/aPrev-1)*100,1)}% contra a média de ${MESES[+prevK.slice(5)-1]}, R$ ${fmt(aPrev,4)})`:''}.`;
-  $('#m1Nums').innerHTML=`<div class="num"><div class="l">Média de ${MESES[cm-1]} até agora</div><div class="v">R$ ${fmt(aCur,4)}</div><div class="s">${nCur} dias úteis</div></div><div class="num"><div class="l">Projeção do mês (dólar parado)</div><div class="v">R$ ${fmt(proj,4)}</div><div class="s">${remaining} dias úteis restantes</div></div>${aPrev?`<div class="num"><div class="l">M-1 fechado (${MESES[+prevK.slice(5)-1]})</div><div class="v">R$ ${fmt(aPrev,4)}</div><div class="s">${months[prevK].length} dias úteis</div></div>`:''}${mkeys.length>=13?`<div class="num"><div class="l">Mesmo mês, ano passado (${MES[cm-1]}/${cy-1})</div><div class="v">R$ ${fmt(mavg(mkeys[mkeys.indexOf(curK)-12]),4)}</div><div class="s">média atual ${fmtS((aCur/mavg(mkeys[mkeys.indexOf(curK)-12])-1)*100,1)}% vs. ano passado</div></div>`:''}`;
+  $('#m1Lead').innerHTML=`<b>Média de ${MESES[cm-1]} em formação.</b> ${nCur} ${nCur>1?'dias úteis apurados':'dia útil apurado'} e ${remaining} ${remaining!==1?'restantes':'restante'}; com a PTAX estável no nível atual, o mês fecha em <b>R$ ${fmt(proj,4)}</b>${aPrev?`, ${fmtS((proj/aPrev-1)*100,1)}% contra a média de ${MESES[+prevK.slice(5)-1]} (R$ ${fmt(aPrev,4)})`:''}.`;
+  $('#m1Nums').innerHTML=`<div class="num"><div class="l">Média de ${MESES[cm-1]} (parcial)</div><div class="v">R$ ${fmt(aCur,4)}</div><div class="s">${nCur} dias úteis</div></div><div class="num"><div class="l">Projeção do mês (PTAX estável)</div><div class="v">R$ ${fmt(proj,4)}</div><div class="s">${remaining} dias úteis restantes</div></div>${aPrev?`<div class="num"><div class="l">M-1 fechado (${MESES[+prevK.slice(5)-1]})</div><div class="v">R$ ${fmt(aPrev,4)}</div><div class="s">${months[prevK].length} dias úteis</div></div>`:''}${mkeys.length>=13?`<div class="num"><div class="l">Mesmo mês do ano anterior (${MES[cm-1]}/${cy-1})</div><div class="v">R$ ${fmt(mavg(mkeys[mkeys.indexOf(curK)-12]),4)}</div><div class="s">média parcial ${fmtS((aCur/mavg(mkeys[mkeys.indexOf(curK)-12])-1)*100,1)}% a/a</div></div>`:''}`;
   const m24=mkeys.slice(-24);
   lineChart('m1Chart','m1Tip',{series:[{data:m24.map(mavg),color:css('--s1'),w:2}],labels:m24.map(k=>`${MES[+k.slice(5)-1]}/${k.slice(2,4)}`),yFmt:v=>fmt(v,2),h:260,xEvery:3,tipFn:i=>`<b>${MESES[+m24[i].slice(5)-1]}/${m24[i].slice(0,4)}</b><br>média R$ ${fmt(mavg(m24[i]),4)} (${months[m24[i]].length} dias)`});
   $('#m1Table').innerHTML=`<tr><th>Mês</th><th>Média PTAX</th><th>Δ vs mês anterior</th><th>Dias</th></tr>`+[...m24].reverse().map((k,i,arr)=>{const prev=mkeys[mkeys.indexOf(k)-1];const dpc=prev?(mavg(k)/mavg(prev)-1)*100:null;return `<tr class="${k===curK?'hl':''}"><td>${MESES[+k.slice(5)-1]}/${k.slice(0,4)}${k===curK?' (em formação)':''}</td><td>${fmt(mavg(k),4)}</td><td class="${dpc>0?'up':dpc<0?'dn':''}">${dpc==null?'–':fmtS(dpc,1)+'%'}</td><td>${months[k].length}</td></tr>`}).join('');
@@ -242,8 +242,8 @@
     const brlCur=lmeCur*fxCur, brlPrev=(lmePrev&&fxPrev)?lmePrev*fxPrev:null;
     const dM=lmePrev?(lmeCur/lmePrev-1)*100:null, dF=fxPrev?(fxCur/fxPrev-1)*100:null, dT=brlPrev?(brlCur/brlPrev-1)*100:null;
     const name=PT[metal]||metal;
-    $('#brlLead').innerHTML=`${name} Cash (LME, US$/t) × PTAX venda. Em ${fmtD(lLast)}: US$ ${fmt(usd,2)} × R$ ${fmt(fx,4)} = <b>R$ ${fmt(brl,0)} por tonelada</b>.${dT!=null?` Na média do mês até agora, a tonelada em reais está <b>${fmtS(dT,1)}%</b> contra o mês anterior: <b>${fmtS(dM,1)}%</b> veio do metal e <b>${fmtS(dF,1)}%</b> do câmbio.`:''}`;
-    $('#brlNums').innerHTML=`<div class="num"><div class="l">R$/t hoje (${fmtD(lLast).slice(0,5)})</div><div class="v">${fmt(brl,0)}</div><div class="s">US$ ${fmt(usd,0)} × R$ ${fmt(fx,4)}</div></div><div class="num"><div class="l">R$/t média do mês até agora</div><div class="v">${fmt(brlCur,0)}</div><div class="s">LME ${fmt(lmeCur,0)} × PTAX ${fmt(fxCur,4)}</div></div>${brlPrev?`<div class="num"><div class="l">R$/t M-1 (${MESES[+prevK.slice(5)-1]})</div><div class="v">${fmt(brlPrev,0)}</div><div class="s">LME ${fmt(lmePrev,0)} × PTAX ${fmt(fxPrev,4)}</div></div>`:''}${dT!=null?`<div class="num"><div class="l">Variação em reais (mês vs M-1)</div><div class="v ${dT>0?'up':dT<0?'dn':''}">${fmtS(dT,1)}%</div><div class="s">metal ${fmtS(dM,1)}% · câmbio ${fmtS(dF,1)}%</div></div>`:''}`;
+    $('#brlLead').innerHTML=`<b>${name} a R$ ${fmt(brl,0)}/t em ${fmtD(lLast)}.</b> Cash LME de US$ ${fmt(usd,2)}/t × PTAX de venda R$ ${fmt(fx,4)}.${dT!=null?` <b>Média do mês ${fmtS(dT,1)}% contra o mês anterior:</b> ${fmtS(dM,1)}% do metal e ${fmtS(dF,1)}% do câmbio.`:''}`;
+    $('#brlNums').innerHTML=`<div class="num"><div class="l">R$/t em ${fmtD(lLast).slice(0,5)}</div><div class="v">${fmt(brl,0)}</div><div class="s">US$ ${fmt(usd,0)} × R$ ${fmt(fx,4)}</div></div><div class="num"><div class="l">R$/t média do mês (parcial)</div><div class="v">${fmt(brlCur,0)}</div><div class="s">LME ${fmt(lmeCur,0)} × PTAX ${fmt(fxCur,4)}</div></div>${brlPrev?`<div class="num"><div class="l">R$/t M-1 (${MESES[+prevK.slice(5)-1]})</div><div class="v">${fmt(brlPrev,0)}</div><div class="s">LME ${fmt(lmePrev,0)} × PTAX ${fmt(fxPrev,4)}</div></div>`:''}${dT!=null?`<div class="num"><div class="l">Variação em reais (mês × M-1)</div><div class="v ${dT>0?'up':dT<0?'dn':''}">${fmtS(dT,1)}%</div><div class="s">metal ${fmtS(dM,1)}% · câmbio ${fmtS(dF,1)}%</div></div>`:''}`;
     // decomposição (barras)
     if(dT!=null){ const items=[['Metal em US$',dM,css('--s1')],['Câmbio (PTAX)',dF,css('--s2')],['Metal em R$',dT,css('--text-primary')]]; const W=460,H=230,l=50,r=16,t=20,b=36; const mx=Math.max(1,...items.map(x=>Math.abs(x[1])))*1.25; const y=v=>t+(mx-v)/(2*mx)*(H-t-b); const bw=(W-l-r)/3; let g='';
       for(const v of [-mx,-mx/2,0,mx/2,mx]) g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?css('--text-secondary'):css('--grid')}"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${fmtS(v,1)}%</text>`;
@@ -263,9 +263,9 @@
   if(cdi&&sofr){
     const S=last.v; const ten=[['1 mês',21,30],['3 meses',63,91],['6 meses',126,182],['12 meses',252,365]];
     const rows=ten.map(([l,du,dc])=>{const F=S*Math.pow(1+cdi.v/100,du/252)/(1+sofr.v/100*dc/360);const prem=F-S;const pct=(F/S-1)*100;return {l,du,dc,F,prem,pct,aa:pct*365/dc}});
-    $('#fwdNums').innerHTML=`<div class="num"><div class="l">CDI (a.a.)</div><div class="v">${fmt(cdi.v,2)}%</div><div class="s">Selic meta ${selic?fmt(selic.v,2)+'%':'–'}</div></div><div class="num"><div class="l">SOFR (a.a.)</div><div class="v">${fmt(sofr.v,2)}%</div><div class="s">Fed funds até ${ff?fmt(ff.v,2)+'%':'–'}</div></div><div class="num"><div class="l">Diferencial de juros</div><div class="v">${fmt(cdi.v-sofr.v,2)} p.p.</div><div class="s">≈ prêmio anual do dólar futuro</div></div><div class="num"><div class="l">Dólar 12 meses (teórico)</div><div class="v">R$ ${fmt(rows[3].F,4)}</div><div class="s">${fmtS(rows[3].pct,1)}% sobre o à vista</div></div>`;
-    lineChart('fwdChart','fwdTip',{series:[{name:'dólar futuro (teórico)',data:[S,...rows.map(r=>r.F)],color:css('--s3'),w:2.5}],labels:['À vista',...rows.map(r=>r.l)],yFmt:v=>fmt(v,2),h:260,xEvery:1,tipFn:i=>i===0?`<b>À vista</b><br>R$ ${fmt(S,4)}`:`<b>${rows[i-1].l}</b><br>R$ ${fmt(rows[i-1].F,4)} (${fmtS(rows[i-1].pct,2)}% · ${fmtS(rows[i-1].aa,1)}% a.a.)`});
-    $('#fwdTable').innerHTML=`<tr><th>Prazo</th><th>Dólar futuro</th><th>Prêmio R$</th><th>Prêmio %</th><th>% a.a.</th></tr>`+rows.map(r=>`<tr><td>${r.l}</td><td>${fmt(r.F,4)}</td><td>${fmtS(r.prem,4)}</td><td>${fmtS(r.pct,2)}%</td><td>${fmtS(r.aa,1)}%</td></tr>`).join('')+`<tr><td colspan="5" class="muted" style="text-align:left;white-space:normal">Fórmula: à vista × (1+CDI)^(du/252) ÷ (1+SOFR×dc/360). Taxas de ${fmtD(cdi.d)} (CDI) e ${fmtD(sofr.d)} (SOFR).</td></tr>`;
+    $('#fwdNums').innerHTML=`<div class="num"><div class="l">CDI (a.a.)</div><div class="v">${fmt(cdi.v,2)}%</div><div class="s">Selic meta ${selic?fmt(selic.v,2)+'%':'–'}</div></div><div class="num"><div class="l">SOFR (a.a.)</div><div class="v">${fmt(sofr.v,2)}%</div><div class="s">Fed funds até ${ff?fmt(ff.v,2)+'%':'–'}</div></div><div class="num"><div class="l">Diferencial de juros</div><div class="v">${fmt(cdi.v-sofr.v,2)} p.p.</div><div class="s">prêmio anual aproximado do termo</div></div><div class="num"><div class="l">Dólar a termo 12 meses (teórico)</div><div class="v">R$ ${fmt(rows[3].F,4)}</div><div class="s">${fmtS(rows[3].pct,1)}% sobre o à vista</div></div>`;
+    lineChart('fwdChart','fwdTip',{series:[{name:'dólar a termo (teórico)',data:[S,...rows.map(r=>r.F)],color:css('--s3'),w:2.5}],labels:['À vista',...rows.map(r=>r.l)],yFmt:v=>fmt(v,2),h:260,xEvery:1,tipFn:i=>i===0?`<b>À vista</b><br>R$ ${fmt(S,4)}`:`<b>${rows[i-1].l}</b><br>R$ ${fmt(rows[i-1].F,4)} (${fmtS(rows[i-1].pct,2)}% · ${fmtS(rows[i-1].aa,1)}% a.a.)`});
+    $('#fwdTable').innerHTML=`<tr><th>Prazo</th><th>Dólar a termo</th><th>Prêmio R$</th><th>Prêmio %</th><th>% a.a.</th></tr>`+rows.map(r=>`<tr><td>${r.l}</td><td>${fmt(r.F,4)}</td><td>${fmtS(r.prem,4)}</td><td>${fmtS(r.pct,2)}%</td><td>${fmtS(r.aa,1)}%</td></tr>`).join('')+`<tr><td colspan="5" class="muted" style="text-align:left;white-space:normal">Fórmula: à vista × (1+CDI)^(du/252) ÷ (1+SOFR×dc/360). Taxas de ${fmtD(cdi.d)} (CDI) e ${fmtD(sofr.d)} (SOFR).</td></tr>`;
   } else { $('#fwdNums').innerHTML='<div class="muted">Sem juros na base.</div>'; }
 
   window.setupExport({product:'StoneX Metais & Câmbio', sources:'Fontes: BCB, NY Fed, FRED, LME', selector:'main section'});

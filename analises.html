@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StoneX | Análises — carry, sazonalidade, estoques, câmbio e posicionamento</title>
+<title>StoneX | Análises: carry, sazonalidade, estoques, câmbio e posicionamento</title>
 <style>
   :root{
     color-scheme: light;
@@ -94,85 +94,85 @@
 <nav><a href="simples.html">Visão simples</a><a href="index.html">Painel técnico</a><a href="dolar.html">Dólar</a><a href="analises.html" class="on">Análises</a></nav>
 <main>
   <header>
-    <h1>Análises — carry, sazonalidade, estoques, câmbio e posicionamento</h1>
+    <h1>Análises: carry, sazonalidade, estoques, câmbio e posicionamento</h1>
     <div class="sub" id="sub">Carregando…</div>
   </header>
   <div id="err"></div>
-  <div class="ctl"><label for="metal">Metal</label><select id="metal"></select><span class="muted">Preços: médio entre Bid e Offer (LME Official). Histórico desde dez/2021.</span><button class="xall" id="xall">Exportar página em PDF</button></div>
+  <div class="ctl"><label for="metal">Metal</label><select id="metal"></select><span class="muted">Preço médio entre Bid e Offer (LME Official Prices). Base desde dez/2021.</span><button class="xall" id="xall">Exportar página em PDF</button></div>
 
   <!-- 1 -->
   <section id="s1">
-    <h2>1. Contango de equilíbrio — quanto o mercado paga para carregar o metal</h2>
-    <p class="lead">Quem compra o metal hoje, guarda no armazém e vende a prazo tem três custos: juros sobre o capital, aluguel do armazém e seguro. A soma é o <b>carry teórico</b> ("full carry"). O contango não costuma passar disso — se passasse, valeria comprar à vista, estocar e vender a prazo sem risco. Já a backwardation não tem piso: é o preço da escassez imediata.</p>
+    <h2>1. Carry teórico e spread observado</h2>
+    <p class="lead">O custo de carregar metal físico entre o prompt Cash e o de 3 meses soma financiamento, armazenagem e seguro (full carry). O contango tende a ficar limitado a esse valor, acima do qual a arbitragem cash-and-carry passa a ser lucrativa. A backwardation não tem limite equivalente.</p>
     <div class="params">
-      <label>Juros em dólar (SOFR do dia + spread)<span style="display:flex;gap:6px;align-items:center"><input type="number" id="pSpread" value="1.5" step="0.25"> <span>p.p. sobre SOFR</span></span></label>
-      <label>Armazenagem (aluguel LME, US$/t por dia)<input type="number" id="pStor" value="0.60" step="0.05"></label>
+      <label>Financiamento em dólar (SOFR do dia + spread)<span style="display:flex;gap:6px;align-items:center"><input type="number" id="pSpread" value="1.5" step="0.25"> <span>p.p. sobre SOFR</span></span></label>
+      <label>Armazenagem (aluguel LME, US$/t/dia)<input type="number" id="pStor" value="0.60" step="0.05"></label>
       <label>Seguro e handling (% a.a. sobre o valor)<input type="number" id="pIns" value="0.15" step="0.05"></label>
       <label>Janela<span class="seg" id="seg1"><button data-v="250">12 m</button><button data-v="500" class="on">24 m</button><button data-v="9999">Tudo</button></span></label>
     </div>
     <div class="nums" id="n1"></div>
     <p class="big" id="t1"></p>
-    <div class="legend"><span><i style="background:var(--s1)"></i>Spread observado (3M − Cash)</span><span><i style="background:var(--s2)"></i>Carry teórico (teto do contango)</span><span><i style="background:var(--text-secondary)"></i>Zero: Cash = 3M</span></div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Spread 3M − Cash (US$/t)</span><span><i style="background:var(--s2)"></i>Carry teórico (US$/t)</span><span><i style="background:var(--text-secondary)"></i>Zero: Cash = 3M</span></div>
     <div class="rel"><div id="c1"></div><div class="tip" id="c1t"></div></div>
-    <div class="rel" style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Spread como % do carry teórico (100% = contango cheio; abaixo de zero = backwardation)</div><div id="c1b"></div><div class="tip" id="c1bt"></div></div>
+    <div class="rel" style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Spread em % do carry teórico (100% = full carry; negativo = backwardation). Fonte: LME, NY Fed. Elaboração: StoneX.</div><div id="c1b"></div><div class="tip" id="c1bt"></div></div>
     <div class="note" id="note1"></div>
   </section>
 
   <!-- 2 -->
   <section id="s2">
-    <h2>2. Sazonalidade e episódios de backwardation</h2>
-    <p class="lead">Há meses em que a curva costuma ficar mais inclinada? E quando a backwardation aparece, quanto tempo dura e até onde vai? A primeira pergunta ajuda a escolher a época de travar prazos; a segunda, a decidir se vale esperar um episódio passar.</p>
+    <h2>2. Sazonalidade do spread e episódios de backwardation</h2>
+    <p class="lead">Distribuição do spread 3M − Cash por mês do ano, na base desde dez/2021, e registro dos episódios de backwardation: início, duração, mínimo e média. A sazonalidade orienta a época de fixação de prazos; o histórico de episódios, a expectativa de duração de uma inversão.</p>
     <div class="nums" id="n2"></div>
     <div class="two">
       <div>
-        <div class="muted" style="margin-bottom:4px">Spread 3M − Cash por mês do ano (mediana e faixa P25–P75, todo o histórico)</div>
+        <div class="muted" style="margin-bottom:4px">Spread 3M − Cash por mês do ano (US$/t): mediana e faixa P25–P75, base completa</div>
         <div class="rel"><div id="c2"></div><div class="tip" id="c2t"></div></div>
       </div>
       <div>
-        <div class="muted" style="margin-bottom:4px">Episódios de backwardation (5 pregões ou mais com Cash acima do 3M)</div>
+        <div class="muted" style="margin-bottom:4px">Episódios de backwardation: 5 pregões ou mais com Cash acima do 3M</div>
         <div class="tablewrap"><table id="tb2"></table></div>
       </div>
     </div>
-    <div class="rel" style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Spread 3M − Cash desde dez/2021 — episódios em vermelho</div><div id="c2b"></div><div class="tip" id="c2bt"></div></div>
+    <div class="rel" style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Spread 3M − Cash (US$/t) desde dez/2021; episódios sombreados. Fonte: LME. Elaboração: StoneX.</div><div id="c2b"></div><div class="tip" id="c2bt"></div></div>
     <div class="note" id="note2"></div>
   </section>
 
   <!-- 3 -->
   <section id="s3">
-    <h2>3. Estoques LME × spread</h2>
-    <p class="lead">O spread é, em boa parte, o termômetro do estoque disponível nos armazéns da LME. Estoque baixo tende a vir com backwardation (quem precisa do metal agora paga prêmio); estoque alto, com contango perto do carry cheio.</p>
+    <h2>3. Estoques LME e spread</h2>
+    <p class="lead">Relação entre o estoque total nos armazéns LME e o spread 3M − Cash. Estoques baixos estão associados a backwardation; estoques altos, a contango próximo do full carry.</p>
     <div class="nums" id="n3"></div>
-    <div class="legend"><span><i style="background:var(--s3)"></i>Estoque total LME (t, fechamento)</span></div>
+    <div class="legend"><span><i style="background:var(--s3)"></i>Estoque total LME (t, fechamento diário)</span></div>
     <div class="rel"><div id="c3a"></div><div class="tip" id="c3at"></div></div>
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--s1)"></i>Spread 3M − Cash (US$/t)</span></div>
     <div class="rel"><div id="c3b"></div><div class="tip" id="c3bt"></div></div>
     <div class="two" style="margin-top:14px">
-      <div><div class="muted" style="margin-bottom:4px">Cada ponto é um pregão: estoque (eixo x) × spread (eixo y). Ponto laranja = hoje.</div><div class="rel"><div id="c3c"></div><div class="tip" id="c3ct"></div></div></div>
+      <div><div class="muted" style="margin-bottom:4px">Dispersão por pregão: estoque (eixo x) × spread (eixo y); ponto destacado = último pregão. Fonte: LME. Elaboração: StoneX.</div><div class="rel"><div id="c3c"></div><div class="tip" id="c3ct"></div></div></div>
       <div><div id="t3"></div></div>
     </div>
   </section>
 
   <!-- 7 -->
   <section id="s7">
-    <h2>4. Hedge natural — a tonelada em reais oscila menos que o metal em dólar?</h2>
-    <p class="lead">Quando o metal cai em dólar e o dólar sobe (ou vice-versa), os dois movimentos se compensam em parte e o preço em reais fica mais estável. Essa correlação negativa é o "hedge natural" de quem compra ou vende metal no Brasil — e muda ao longo do tempo.</p>
+    <h2>4. Hedge natural: volatilidade do metal em reais</h2>
+    <p class="lead">A volatilidade do preço em reais depende da volatilidade do metal em dólar, da volatilidade da PTAX e da correlação entre os dois. Correlação negativa reduz a oscilação em reais (hedge natural); a relação varia ao longo do tempo.</p>
     <div class="nums" id="n7"></div>
-    <div class="legend"><span><i style="background:var(--s1)"></i>Metal em US$</span><span><i style="background:var(--s2)"></i>Dólar (PTAX)</span><span><i style="background:var(--text-primary)"></i>Metal em R$</span></div>
-    <div class="muted" style="margin-bottom:4px">Volatilidade anualizada dos retornos diários, janela móvel de 63 pregões (≈ 3 meses)</div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Metal em US$</span><span><i style="background:var(--s2)"></i>PTAX</span><span><i style="background:var(--text-primary)"></i>Metal em R$</span></div>
+    <div class="muted" style="margin-bottom:4px">Volatilidade anualizada dos retornos diários (%), janela móvel de 63 pregões</div>
     <div class="rel"><div id="c7a"></div><div class="tip" id="c7at"></div></div>
-    <div class="muted" style="margin:12px 0 4px">Correlação móvel (63 pregões) entre o retorno do metal em dólar e o retorno do dólar — negativa = hedge natural funcionando</div>
+    <div class="muted" style="margin:12px 0 4px">Correlação móvel (63 pregões) entre os retornos do metal em US$ e da PTAX; faixa cinza: correlação negativa. Fonte: LME, BCB. Elaboração: StoneX.</div>
     <div class="rel"><div id="c7b"></div><div class="tip" id="c7bt"></div></div>
     <div class="note" id="note7"></div>
   </section>
 
   <!-- 8 -->
   <section id="s8">
-    <h2>5. Calculadora — quanto custa esperar?</h2>
-    <p class="lead">Compare duas formas de garantir o metal para uma data futura: <b>comprar a prazo</b> (preço da curva para o vencimento escolhido) ou <b>comprar hoje e carregar</b> (preço Cash mais o carry teórico da seção 1). Em reais, o dólar pode ficar travado (NDF teórico, pela paridade CDI × SOFR) ou em aberto.</p>
+    <h2>5. Compra a prazo × compra imediata com carrego</h2>
+    <p class="lead">Comparação entre três formas de garantir o metal para uma data futura: compra a prazo ao preço da curva, compra imediata com carrego ao carry teórico da seção 1 e, em reais, dólar travado por NDF teórico (paridade CDI × SOFR) ou em aberto.</p>
     <div class="params">
       <label>Volume (t)<input type="number" id="qLot" value="100" step="25" min="1"></label>
       <label>Vencimento<select id="qTenor"></select></label>
-      <label>Dólar<select id="qFx"><option value="lock">travado hoje (NDF teórico)</option><option value="open">em aberto (PTAX de hoje)</option></select></label>
+      <label>Dólar<select id="qFx"><option value="lock">travado (NDF teórico)</option><option value="open">em aberto (PTAX atual)</option></select></label>
     </div>
     <div class="nums" id="n8"></div>
     <div class="tablewrap"><table id="tb8"></table></div>
@@ -181,13 +181,13 @@
 
   <!-- 10 -->
   <section id="s10">
-    <h2>6. Posicionamento — quem está comprado e quem está vendido (COTR)</h2>
-    <p class="lead">Toda semana a LME publica as posições abertas por tipo de participante. Fundos de investimento muito comprados costumam acompanhar altas de preço — e viram fonte de pressão vendedora quando desmontam. Comerciais (produtores, consumidores, tradings) carregam o lado oposto, em geral vendidos como hedge de estoque.</p>
+    <h2>6. Posicionamento por categoria (COTR)</h2>
+    <p class="lead">Posições abertas por tipo de participante, publicadas semanalmente pela LME. Posições compradas elevadas dos fundos de investimento acompanham altas de preço e representam pressão vendedora potencial na reversão; os comerciais (produtores, consumidores e tradings) carregam o lado oposto, vendidos como hedge de estoque.</p>
     <div class="nums" id="n10"></div>
     <div class="legend"><span><i style="background:var(--s4)"></i>Fundos de investimento</span><span><i style="background:var(--s3)"></i>Comerciais</span><span><i style="background:var(--s1)"></i>Bancos e corretoras</span><span><i style="background:var(--s2)"></i>Outras inst. financeiras</span></div>
-    <div class="muted" style="margin-bottom:4px">Posição líquida (comprado − vendido), em lotes — relatórios semanais desde dez/2021</div>
+    <div class="muted" style="margin-bottom:4px">Posição líquida por categoria (comprado − vendido, lotes), relatórios semanais desde dez/2021</div>
     <div class="rel"><div id="c10a"></div><div class="tip" id="c10at"></div></div>
-    <div class="muted" style="margin:12px 0 4px">Preço 3M (US$/t) nas mesmas datas, para comparar com o posicionamento dos fundos</div>
+    <div class="muted" style="margin:12px 0 4px">Preço 3M (US$/t) nas datas dos relatórios. Fonte: LME. Elaboração: StoneX.</div>
     <div class="rel"><div id="c10b"></div><div class="tip" id="c10bt"></div></div>
     <div class="two" style="margin-top:14px">
       <div><div class="muted" style="margin-bottom:4px">Último relatório</div><div class="tablewrap"><table id="tb10"></table></div></div>
@@ -196,11 +196,11 @@
   </section>
 
   <section class="faq">
-    <h2>Perguntas rápidas</h2>
-    <details><summary>Por que o contango tem teto e a backwardation não?</summary><p>Se o preço a prazo ficasse acima do preço à vista mais o custo de carregar, qualquer um com acesso a armazém e crédito compraria hoje, estocaria e venderia a prazo com lucro garantido — e essa arbitragem traria o contango de volta ao carry. No sentido contrário não há arbitragem equivalente: ninguém consegue "emprestar" metal do futuro para entregar hoje. Por isso a backwardation pode ir tão longe quanto a escassez exigir.</p></details>
-    <details><summary>De onde vêm os parâmetros do carry?</summary><p>Juros: SOFR do dia (base de dados do Fed de Nova York) mais um spread editável, que representa o custo de financiamento real de uma empresa. Armazenagem: aluguel diário dos armazéns LME, cujo teto publicado fica em torno de US$ 0,55–0,60 por tonelada por dia para os metais básicos. Seguro e handling: percentual anual sobre o valor da carga. Todos são editáveis na seção 1.</p></details>
-    <details><summary>Como ler o percentil?</summary><p>Percentil 90 significa que o valor de hoje é maior que 90% dos valores do período de comparação. Para o spread, um percentil baixo indica backwardation incomum; para o estoque, um percentil baixo indica estoque historicamente escasso.</p></details>
-    <details><summary>O que são as categorias do COTR?</summary><p>A LME classifica os participantes segundo a MiFID II: <i>investment firms or credit institutions</i> (bancos e corretoras, aqui "bancos e corretoras"), <i>investment funds</i> (fundos), <i>other financial institutions</i> (seguradoras, fundos de pensão e similares) e <i>commercial undertakings</i> (produtores, consumidores e tradings). As posições incluem o equivalente delta das opções; os totais de compra e venda podem não bater exatamente.</p></details>
+    <h2>Definições e método</h2>
+    <details><summary>Limite do contango e ausência de limite na backwardation</summary><p>Com o preço a prazo acima do preço à vista mais o custo de carrego, a arbitragem cash-and-carry (comprar à vista, armazenar e vender a prazo) gera lucro sem risco de preço e devolve o contango ao nível do carry. Não há arbitragem simétrica para a backwardation, porque o metal para entrega imediata não pode ser emprestado do futuro; o prêmio do curto prazo acompanha a escassez física.</p></details>
+    <details><summary>Parâmetros do carry teórico</summary><p>Financiamento: SOFR do dia (Federal Reserve Bank of New York) mais spread editável, representando o custo de captação em dólar da empresa. Armazenagem: aluguel diário dos armazéns LME, com teto publicado entre US$ 0,55 e 0,60 por tonelada por dia para os metais básicos. Seguro e handling: percentual anual sobre o valor da carga. Todos os parâmetros são editáveis na seção 1.</p></details>
+    <details><summary>Percentil</summary><p>Posição do valor atual na distribuição do período de referência: percentil 90 indica valor superior a 90% das observações. Para o spread, percentil baixo indica backwardation incomum; para o estoque, nível historicamente baixo.</p></details>
+    <details><summary>Categorias do COTR</summary><p>Classificação MiFID II adotada pela LME: <i>investment firms or credit institutions</i> (bancos e corretoras), <i>investment funds</i> (fundos de investimento), <i>other financial institutions</i> (seguradoras, fundos de pensão e similares) e <i>commercial undertakings</i> (produtores, consumidores e tradings). As posições incluem o equivalente delta das opções; os totais comprados e vendidos podem não coincidir.</p></details>
   </section>
 </main>
 <footer class="sx narrow"><div class="in"><img src="assets/stonex-logo-white.png" alt="StoneX"><p>Fontes: London Metal Exchange (Official Prices com 1 dia de atraso; Stocks Summary mensal; Commitments of Traders semanal), Banco Central do Brasil (PTAX — Olinda; CDI — SGS), Federal Reserve Bank of New York (SOFR).</p><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e suas entidades associadas e subsidiárias. As informações deste material foram obtidas de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Este conteúdo é informativo: não é recomendação de negociação, pesquisa de investimento ou oferta de compra ou venda de derivativos ou títulos, e não leva em conta objetivos, situação financeira ou necessidades específicas. Resultados passados não são indicativos de desempenho futuro.</p><details><summary>Aviso legal completo</summary><p>STONEX é o nome comercial usado pela STONEX GROUP INC. e todas as suas entidades associadas e subsidiárias. A StoneX Group Inc. oferece serviços financeiros em todo o mundo por meio de suas subsidiárias, incluindo commodities físicas, títulos, derivativos OTC e negociados em bolsa, gestão de risco, pagamentos globais e produtos em moeda estrangeira, de acordo com a legislação aplicável nas jurisdições em que os serviços são prestados. O grupo de empresas StoneX somente negocia com clientes que satisfaçam os critérios de elegibilidade pertinentes à legislação aplicável a cada empresa específica dentro do grupo. O StoneX Banco de Câmbio é um Banco de Câmbio devidamente registrado no Banco Central do Brasil (“BACEN”) com licença para Banco de Câmbio (4573/2018). A StoneX não é responsável por qualquer redistribuição deste material por terceiros, ou quaisquer decisões comerciais tomadas por pessoas a partir deste material. As informações e/ou fatos contidos neste documento foram obtidos de fontes que acreditamos ser de confiança, mas não há garantias quanto à sua exatidão ou integridade. Estes materiais representam as opiniões, os pontos de vista e as projeções do autor, salvo se indicado o contrário, e não necessariamente refletem os pontos de vista e estratégias de negociação empregadas pela StoneX. Negociar swaps e derivativos OTC, derivativos negociados em bolsa e opções e títulos envolve riscos substanciais e não é recomendado para todos os investidores. Resultados financeiros passados não são necessariamente indicativos de desempenho futuro. As informações do presente documento não são uma recomendação para negociação nem pesquisa de investimento ou uma oferta de compra ou venda de quaisquer derivativos ou títulos. Elas não levam em conta os seus objetivos específicos de investimento, sua situação financeira ou suas necessidades, e não criam nenhuma obrigação vinculante, junto a nenhuma das empresas da StoneX Group Inc., de realizar qualquer tipo de transação com você. Flutuações nas taxas de câmbio podem ter efeitos adversos sobre o valor ou preço de determinados investimentos, ou sobre a renda derivada de tais investimentos. Os produtos e serviços aqui mencionados podem não estar disponíveis em todas as jurisdições. Reclamações devem ser direcionadas para a Ouvidoria através do e-mail ouvidoria@stonex.com ou através do telefone 0800 9424685 (2ª à 6ª das 9h às 18h). Nenhuma parte deste material pode ser copiada, fotocopiada ou duplicada, de maneira nenhuma, por meio nenhum, nem redistribuída sem o consentimento prévio, por escrito, da StoneX Group Inc.</p></details><div class="copy">© 2026 StoneX Group Inc. Todos os direitos reservados.</div></div></footer>
@@ -231,7 +231,7 @@
   const offer=(m,t,d)=>{const x=PX[m]&&PX[m][t]&&PX[m][t][d]; return x?(x.o??x.b):null};
   const METALS=Object.keys(PX).filter(m=>PX[m]['3-month']).sort((a,b)=>(a==='Aluminium'?-1:b==='Aluminium'?1:a.localeCompare(b)));
   const sel=$('#metal'); METALS.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=PT[m]||m;sel.appendChild(o)});
-  let metal=localStorage.getItem('an_metal'); if(!METALS.includes(metal)) metal='Aluminium'; sel.value=metal;
+  let metal=null; try{metal=localStorage.getItem('an_metal');}catch(e){} if(!METALS.includes(metal)) metal='Aluminium'; sel.value=metal;
   const datesOf=m=>Object.keys(PX[m]['Cash']).filter(d=>PX[m]['3-month'][d]).sort();
 
   // ---- câmbio e juros ----
@@ -323,7 +323,7 @@
   const st={win:500};
   $('#seg1').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#seg1').children].forEach(x=>x.classList.toggle('on',x===b));st.win=+b.dataset.v;sec1();};
   ['pSpread','pStor','pIns'].forEach(id=>$('#'+id).oninput=()=>{sec1();sec8();});
-  sel.onchange=()=>{metal=sel.value;localStorage.setItem('an_metal',metal);$('#pStor').value=STOR[metal]??0.58;renderAll();};
+  sel.onchange=()=>{metal=sel.value;try{localStorage.setItem('an_metal',metal);}catch(e){}$('#pStor').value=STOR[metal]??0.58;renderAll();};
   $('#pStor').value=STOR[metal]??0.58;
 
   function spreadSeries(m){ return datesOf(m).map(d=>{const c=mid(m,'Cash',d),t=mid(m,'3-month',d);return c!=null&&t!=null?{d,c,t,s:t-c}:null}).filter(Boolean); }
@@ -337,18 +337,18 @@
     const regime=cur.s<0?'bw':cur.ratio>=70?'full':'ct';
     $('#n1').innerHTML=num(`Spread 3M − Cash (${fmtD(cur.d)})`,`${fmtS(cur.s,1)}`,'US$/t · '+(cur.s<0?'backwardation':'contango'),cur.s<0?'up':'dn')
       +num(`Carry teórico (${Math.round(cur.days)} dias)`,`${fmt(cur.k,1)}`,`US$/t · juros ${fmt(cur.fin,0)} + armazém ${fmt(cur.stor,0)} + seguro ${fmt(cur.ins,0)}`)
-      +num('Spread ÷ carry',`${fmt(cur.ratio,0)}%`,cur.ratio>=100?'acima do carry cheio':cur.ratio>=0?'do carry cheio':'negativo: backwardation')
-      +num('Juros usados',`${fmt(cur.sofr+(+$('#pSpread').value||0),2)}%`,`SOFR ${fmt(cur.sofr,2)}% + ${fmt(+$('#pSpread').value||0,2)} p.p.`);
+      +num('Spread ÷ carry',`${fmt(cur.ratio,0)}%`,cur.ratio>=100?'acima do full carry':cur.ratio>=0?'do full carry':'negativo: backwardation')
+      +num('Taxa de financiamento',`${fmt(cur.sofr+(+$('#pSpread').value||0),2)}%`,`SOFR ${fmt(cur.sofr,2)}% + ${fmt(+$('#pSpread').value||0,2)} p.p.`);
     const aa=cur.s/cur.c*365/cur.days*100;
     $('#t1').innerHTML=regime==='bw'
-      ?`<span class="pill bw">BACKWARDATION</span> O ${name} para 3 meses está <b>US$ ${fmt(-cur.s,0)}/t abaixo</b> do Cash. Comprar a prazo sai mais barato que comprar hoje e carregar — a diferença contra o carry teórico é de <b>US$ ${fmt(cur.k-cur.s,0)}/t</b> (${fmt(cur.k-cur.s>0?(cur.k-cur.s)/cur.c*100:0,1)}% do preço).`
-      :regime==='full'?`<span class="pill ct">CONTANGO CHEIO</span> O contango de US$ ${fmt(cur.s,0)}/t cobre ${fmt(cur.ratio,0)}% do custo teórico de carregar. O mercado está "pagando para estocar": sinal de oferta folgada. Equivale a ${fmt(aa,1)}% a.a. sobre o preço.`
-      :`<span class="pill ct">CONTANGO PARCIAL</span> O contango de US$ ${fmt(cur.s,0)}/t cobre só ${fmt(cur.ratio,0)}% do carry teórico (US$ ${fmt(cur.k,0)}/t). Comprar a prazo ainda sai mais barato do que estocar por conta própria, mas o mercado não está folgado. Equivale a ${fmt(aa,1)}% a.a.`;
-    lineChart('c1','c1t',{series:[{name:'spread 3M−Cash',data:w.map(x=>x.s),color:css('--s1')},{name:'carry teórico',data:w.map(x=>x.k),color:css('--s2'),dash:'5 4'}],labels:lab,yFmt:v=>fmt(v,0),h:270,zero:true,xEvery:Math.ceil(w.length/10),tipFn:i=>`<b>${fmtD(w[i].d)}</b><br>spread ${fmtS(w[i].s,2)} US$/t (${fmt(w[i].ratio,0)}% do carry)<br>carry teórico ${fmt(w[i].k,1)} · SOFR ${fmt(w[i].sofr,2)}%<br>Cash ${fmt(w[i].c,2)} · 3M ${fmt(w[i].t,2)}`});
+      ?`<span class="pill bw">Backwardation</span> <b>Spread abaixo do carry.</b> O 3 meses do ${name.toLowerCase()} é negociado ${fmt(-cur.s,0)} US$/t abaixo do Cash; contra o carry teórico de ${fmt(cur.k,0)} US$/t, o mercado paga <b>${fmt(cur.k-cur.s,0)} US$/t</b> (${fmt((cur.k-cur.s)/cur.c*100,1)}% do preço) pela disponibilidade imediata. A compra a prazo custa menos que a compra imediata com carrego.`
+      :regime==='full'?`<span class="pill ct">Contango</span> <b>Contango próximo do full carry.</b> O spread de ${fmt(cur.s,0)} US$/t cobre ${fmt(cur.ratio,0)}% do carry teórico (${fmt(aa,1)}% a.a. sobre o preço), nível compatível com oferta ampla de metal em armazém.`
+      :`<span class="pill ct">Contango</span> <b>Contango parcial.</b> O spread de ${fmt(cur.s,0)} US$/t cobre ${fmt(cur.ratio,0)}% do carry teórico de ${fmt(cur.k,0)} US$/t (${fmt(aa,1)}% a.a. sobre o preço). A compra a prazo custa menos que a compra imediata com carrego, com oferta sem folga para o full carry.`;
+    lineChart('c1','c1t',{series:[{name:'spread 3M − Cash',data:w.map(x=>x.s),color:css('--s1')},{name:'carry teórico',data:w.map(x=>x.k),color:css('--s2'),dash:'5 4'}],labels:lab,yFmt:v=>fmt(v,0),h:270,zero:true,xEvery:Math.ceil(w.length/10),tipFn:i=>`<b>${fmtD(w[i].d)}</b><br>spread ${fmtS(w[i].s,2)} US$/t (${fmt(w[i].ratio,0)}% do carry)<br>carry teórico ${fmt(w[i].k,1)} · SOFR ${fmt(w[i].sofr,2)}%<br>Cash ${fmt(w[i].c,2)} · 3M ${fmt(w[i].t,2)}`});
     const rs=w.map(x=>x.ratio);
-    lineChart('c1b','c1bt',{series:[{name:'% do carry',data:rs,color:css('--s4')}],labels:lab,yFmt:v=>fmt(v,0)+'%',h:200,zero:true,hlines:[{y:100,label:'100% = carry cheio',color:css('--s2')}],xEvery:Math.ceil(w.length/10),tipFn:i=>`<b>${fmtD(w[i].d)}</b><br>${fmt(w[i].ratio,0)}% do carry teórico`});
+    lineChart('c1b','c1bt',{series:[{name:'% do carry',data:rs,color:css('--s4')}],labels:lab,yFmt:v=>fmt(v,0)+'%',h:200,zero:true,hlines:[{y:100,label:'100% = full carry',color:css('--s2')}],xEvery:Math.ceil(w.length/10),tipFn:i=>`<b>${fmtD(w[i].d)}</b><br>${fmt(w[i].ratio,0)}% do carry teórico`});
     const sorted=[...rows.map(x=>x.ratio)].sort((a,b)=>a-b); const share=rows.filter(x=>x.ratio>=50).length/rows.length*100, shareBw=rows.filter(x=>x.s<0).length/rows.length*100;
-    $('#note1').innerHTML=`<b>Leitura.</b> Desde ${fmtD(rows[0].d)}, o ${name} passou <b>${fmt(share,0)}%</b> dos pregões com contango de pelo menos metade do carry (oferta folgada) e <b>${fmt(shareBw,0)}%</b> em backwardation. A mediana histórica é ${fmt(q(sorted,.5),0)}% do carry; hoje está em ${fmt(cur.ratio,0)}% (percentil ${fmt(pctl(sorted,cur.ratio),0)}). O carry usa o prazo real entre os prompts Cash e 3 meses (${cur.days} dias corridos) e a SOFR de cada data.`;
+    $('#note1').innerHTML=`<b>Histórico desde ${fmtD(rows[0].d)}.</b> ${fmt(share,0)}% dos pregões com contango de pelo menos metade do carry e ${fmt(shareBw,0)}% em backwardation; mediana de ${fmt(q(sorted,.5),0)}% do carry. <b>Nível atual.</b> ${fmt(cur.ratio,0)}% do carry, percentil ${fmt(pctl(sorted,cur.ratio),0)} da base. <b>Método.</b> Carry calculado sobre o prazo real entre os prompts Cash e 3 meses (${cur.days} dias corridos) com a SOFR de cada data.`;
   }
 
   // ======================= 2. sazonalidade e episódios =======================
@@ -374,7 +374,7 @@
     const lab=S.map(x=>monthLab(x.d));
     lineChart('c2b','c2bt',{series:[{name:'spread',data:S.map(x=>x.s),color:css('--s1'),w:1.5}],labels:lab,yFmt:v=>fmt(v,0),h:230,zero:true,xEvery:Math.ceil(S.length/12),spans:eps.map(x=>({i0:x.i0,i1:x.i1})),tipFn:i=>`<b>${fmtD(S[i].d)}</b><br>spread ${fmtS(S[i].s,2)} US$/t<br>Cash ${fmt(S[i].c,2)} · 3M ${fmt(S[i].t,2)}`});
     const best=med.indexOf(Math.max(...med)), worst=med.indexOf(Math.min(...med));
-    $('#note2').innerHTML=`<b>Leitura.</b> No histórico, o contango do ${name} costuma ser mais largo em <b>${MESES[best]}</b> (mediana ${fmtS(med[best],0)} US$/t) e mais apertado em <b>${MESES[worst]}</b> (${fmtS(med[worst],0)}). `+(ongoing?`O episódio atual começou em ${fmtD(S[ongoing.i0].d)}, já dura ${ongoing.vals.length} pregões e chegou a ${fmt(Math.min(...ongoing.vals),0)} US$/t; os episódios anteriores duraram em mediana ${eps.length>1?fmt(q([...dur].sort((a,b)=>a-b),.5),0):'–'} pregões.`:`Não há episódio de backwardation em curso.`)+` Sazonalidade é tendência, não regra: cinco anos de dados incluem o choque de 2022 e o aperto de 2026.`;
+    $('#note2').innerHTML=`<b>Sazonalidade.</b> Spread mediano mais alto em ${MESES[best]} (${fmtS(med[best],0)} US$/t) e mais baixo em ${MESES[worst]} (${fmtS(med[worst],0)} US$/t). `+(ongoing?`<b>Episódio em curso.</b> Iniciado em ${fmtD(S[ongoing.i0].d)}, ${ongoing.vals.length} pregões de duração e mínimo de ${fmt(Math.min(...ongoing.vals),0)} US$/t; duração mediana dos episódios anteriores: ${eps.length>1?fmt(q([...dur].sort((a,b)=>a-b),.5),0):'–'} pregões.`:`<b>Sem episódio de backwardation em curso.</b>`)+` <b>Ressalva.</b> Base de cinco anos, que inclui o choque de 2022 e o aperto de 2026; a sazonalidade descreve tendência, não regra.`;
   }
 
   // ======================= 3. estoques =======================
@@ -396,10 +396,10 @@
     const b=c!=null?c*sd(ys)/sd(xs):0, a=mean(ys)-b*mean(xs);
     const curS=S.at(-1); scatterChart('c3c','c3ct',{pts,xFmt:v=>kf(v)+' t',yFmt:v=>fmt(v,0),h:280,cur:{x:curK,y:curS.s},fit:c!=null?{a,b}:null});
     const lowStock=pts.filter(p=>p.x<=q([...xs].sort((a,b)=>a-b),.25)), hiStock=pts.filter(p=>p.x>=q([...xs].sort((a,b)=>a-b),.75));
-    $('#t3').innerHTML=`<p class="big" style="font-size:16px">Correlação estoque × spread: <b>${fmt(c,2)}</b> (${Math.abs(c)>=.5?'forte':Math.abs(c)>=.3?'moderada':'fraca'}).</p>
-      <p class="muted">Com estoque no quarto mais baixo da história (abaixo de ${kf(q([...xs].sort((a,b)=>a-b),.25))} t), o spread médio foi <b>${fmtS(mean(lowStock.map(p=>p.y)),0)} US$/t</b> e ${fmt(lowStock.filter(p=>p.y<0).length/lowStock.length*100,0)}% dos pregões estavam em backwardation. No quarto mais alto (acima de ${kf(q([...xs].sort((a,b)=>a-b),.75))} t), a média foi <b>${fmtS(mean(hiStock.map(p=>p.y)),0)} US$/t</b> e ${fmt(hiStock.filter(p=>p.y<0).length/hiStock.length*100,0)}% em backwardation.</p>
-      <p class="muted">Pela reta ajustada, o estoque de hoje (${kf(curK)} t) "explicaria" um spread de ${fmtS(a+b*curK,0)} US$/t; o observado é ${fmtS(curS.s,0)}. ${Math.abs(curS.s-(a+b*curK))>30?'A diferença mostra que o spread não é só estoque: expectativa de retirada de warrants, concentração de posições e custo de financiamento também pesam.':'Os dois estão alinhados.'}</p>
-      <p class="muted">Estoque = fechamento diário do relatório mensal <i>Stocks Summary</i> da LME (dezembro/2025 não está no histórico publicado).</p>`;
+    $('#t3').innerHTML=`<p class="big" style="font-size:16px">Correlação estoque × spread de <b>${fmt(c,2)}</b> (${Math.abs(c)>=.5?'forte':Math.abs(c)>=.3?'moderada':'fraca'}) desde ${fmtD(kd[0])}.</p>
+      <p class="muted"><b>Quartil inferior de estoque</b> (abaixo de ${kf(q([...xs].sort((a,b)=>a-b),.25))} t): spread médio de ${fmtS(mean(lowStock.map(p=>p.y)),0)} US$/t, ${fmt(lowStock.filter(p=>p.y<0).length/lowStock.length*100,0)}% dos pregões em backwardation. <b>Quartil superior</b> (acima de ${kf(q([...xs].sort((a,b)=>a-b),.75))} t): média de ${fmtS(mean(hiStock.map(p=>p.y)),0)} US$/t, ${fmt(hiStock.filter(p=>p.y<0).length/hiStock.length*100,0)}% em backwardation.</p>
+      <p class="muted"><b>Reta ajustada.</b> Para o estoque atual (${kf(curK)} t), o spread estimado é ${fmtS(a+b*curK,0)} US$/t; o observado, ${fmtS(curS.s,0)}. ${Math.abs(curS.s-(a+b*curK))>30?'O desvio indica fatores além do estoque total: cancelamento de warrants, concentração de posições e custo de financiamento.':'Observado e estimado estão alinhados.'}</p>
+      <p class="muted">Estoque: fechamento diário do relatório mensal <i>Stocks Summary</i> da LME; dezembro/2025 não consta do histórico publicado.</p>`;
   }
 
   // ======================= 7. hedge natural =======================
@@ -419,7 +419,7 @@
     lineChart('c7a','c7at',{series:[{name:`${name} US$`,data:vM.slice(off),color:css('--s1')},{name:'dólar',data:vF.slice(off),color:css('--s2')},{name:`${name} R$`,data:vB.slice(off),color:css('--text-primary'),w:2.5}],labels:lab,yFmt:v=>fmt(v,0)+'%',h:260,xEvery:Math.ceil(w.length/12),tipFn:i=>`<b>${fmtD(w[i])}</b><br>${name} US$ ${fmt(vM[off+i],1)}% · dólar ${fmt(vF[off+i],1)}% · ${name} R$ ${fmt(vB[off+i],1)}%`});
     lineChart('c7b','c7bt',{series:[{name:'correlação',data:cR.slice(off),color:css('--s4')}],labels:lab,yFmt:v=>fmt(v,1),h:200,zero:true,xEvery:Math.ceil(w.length/12),bands:[{y0:-1,y1:0}],tipFn:i=>`<b>${fmtD(w[i])}</b><br>correlação 63 pregões: ${fmt(cR[off+i],2)}`});
     const theo=Math.sqrt(vm*vm+vf*vf+2*c12*vm*vf);
-    $('#note7').innerHTML=`<b>Leitura.</b> A volatilidade da tonelada em reais combina a do metal (${fmt(vm,1)}%), a do dólar (${fmt(vf,1)}%) e a correlação entre os dois (${fmt(c12,2)}): √(${fmt(vm,1)}² + ${fmt(vf,1)}² + 2 × ${fmt(c12,2)} × ${fmt(vm,1)} × ${fmt(vf,1)}) ≈ ${fmt(theo,1)}% — contra ${fmt(vb,1)}% medida. ${c12<-0.2?`A correlação negativa é o hedge natural em ação: o preço em reais oscilou ${fmt(Math.max(0,(1-vb/vm)*100),0)}% menos que em dólar nos últimos 12 meses. Quem trava só o metal (e deixa o câmbio em aberto) ou só o câmbio pode acabar <i>mais</i> exposto do que sem hedge nenhum — vale travar os dois juntos ou nenhum.`:c12>0.2?`A correlação positiva amplifica: metal e dólar andaram juntos, e a tonelada em reais oscilou mais que em dólar. Nesse regime, travar o câmbio sozinho já reduz bastante o risco.`:`A correlação perto de zero significa pouco hedge natural: a tonelada em reais carrega as duas volatilidades somadas em quadratura.`} Correlação móvel abaixo de zero (faixa cinza) indica os períodos em que a compensação funcionou.`;
+    $('#note7').innerHTML=`<b>Decomposição (12 meses).</b> Volatilidade do metal em US$ de ${fmt(vm,1)}%, da PTAX de ${fmt(vf,1)}% e correlação de ${fmt(c12,2)}: √(${fmt(vm,1)}² + ${fmt(vf,1)}² + 2 × ${fmt(c12,2)} × ${fmt(vm,1)} × ${fmt(vf,1)}) ≈ ${fmt(theo,1)}%, contra ${fmt(vb,1)}% medida em reais. ${c12<-0.2?`<b>Hedge natural ativo.</b> A correlação negativa reduziu a volatilidade em reais em ${fmt(Math.max(0,(1-vb/vm)*100),0)}% em relação ao metal em dólar. Travar apenas o metal ou apenas o câmbio elimina a compensação e pode elevar a exposição; a decisão de hedge deve tratar as duas pernas em conjunto.`:c12>0.2?`<b>Correlação positiva.</b> Metal e câmbio se moveram na mesma direção e a volatilidade em reais superou a do metal em dólar; nesse regime, o hedge cambial isolado já reduz parte relevante do risco.`:`<b>Correlação próxima de zero.</b> Sem hedge natural relevante: a volatilidade em reais combina as duas fontes de risco.`} A faixa cinza do gráfico de correlação marca os períodos de compensação entre metal e câmbio.`;
   }
 
   // ======================= 8. calculadora =======================
@@ -432,22 +432,22 @@
     const S=ptaxOn(d), cdi=rateOn(d,'cdi_aa'), sofr=rateOn(d,'sofr'); const today=new Date(d+'T00:00:00Z'); const du=bizDays(today,p1), dc=Math.max(1,(p1-today)/864e5);
     const F=S&&cdi!=null&&sofr!=null?S*Math.pow(1+cdi/100,du/252)/(1+sofr/100*dc/360):null; const fxUse=fxMode==='lock'?F:S;
     const spread=fwd-cash, carryTot=cash+k.total; const vsCarry=fwd-carryTot;
-    $('#n8').innerHTML=num(`Comprar hoje (Cash, ${fmtD(d)})`,`US$ ${fmt(cash,2)}`,`/t · R$ ${fmt(cash*S,0)}/t à PTAX ${fmt(S,4)}`)
-      +num(`Comprar a prazo (${tenorLabel(tenor)})`,`US$ ${fmt(fwd,2)}`,`/t · ${fmtS(spread,2)} vs Cash (${fmtS(spread/cash*100,2)}%)`,spread>0?'up':'dn')
-      +num('Comprar hoje e carregar',`US$ ${fmt(carryTot,2)}`,`/t · Cash + carry ${fmt(k.total,1)} (${Math.round(days)} dias)`)
-      +num('Prazo vs carregar',`${fmtS(vsCarry,2)}`,`US$/t · ${vsCarry<0?'a prazo sai mais barato':'carregar sai mais barato'}`,vsCarry<0?'dn':'up');
+    $('#n8').innerHTML=num(`Compra imediata (Cash, ${fmtD(d)})`,`US$ ${fmt(cash,2)}`,`/t · R$ ${fmt(cash*S,0)}/t a PTAX ${fmt(S,4)}`)
+      +num(`Compra a prazo (${tenorLabel(tenor)})`,`US$ ${fmt(fwd,2)}`,`/t · ${fmtS(spread,2)} contra o Cash (${fmtS(spread/cash*100,2)}%)`,spread>0?'up':'dn')
+      +num('Compra imediata com carrego',`US$ ${fmt(carryTot,2)}`,`/t · Cash + carry ${fmt(k.total,1)} (${Math.round(days)} dias)`)
+      +num('Prazo − carrego',`${fmtS(vsCarry,2)}`,`US$/t · ${vsCarry<0?'compra a prazo mais barata':'compra com carrego mais barata'}`,vsCarry<0?'dn':'up');
     const brlNow=cash*S, brlFwd=fwd*(fxUse||S), brlCarry=cash*S*Math.pow(1+(cdi||0)/100,du/252)+(k.stor+k.ins)*S; // carregar em reais: capital ao CDI (em vez de SOFR+spread) + armazém e seguro
     const rows=[
       ['Preço do metal (US$/t)',fmt(cash,2),fmt(fwd,2),fmt(carryTot,2)],
-      ['Dólar usado',fmt(S,4)+' (PTAX)',fxUse?fmt(fxUse,4)+(fxMode==='lock'?' (NDF teórico)':' (PTAX de hoje)'):'–',fmt(S,4)+' (PTAX)'],
+      ['Câmbio',fmt(S,4)+' (PTAX)',fxUse?fmt(fxUse,4)+(fxMode==='lock'?' (NDF teórico)':' (PTAX atual)'):'–',fmt(S,4)+' (PTAX)'],
       ['Preço em R$/t',fmt(brlNow,0),fmt(brlFwd,0),fmt(brlCarry,0)],
       [`Total para ${fmt(lot,0)} t (US$)`,fmt(cash*lot,0),fmt(fwd*lot,0),fmt(carryTot*lot,0)],
       [`Total para ${fmt(lot,0)} t (R$)`,fmt(brlNow*lot,0),fmt(brlFwd*lot,0),fmt(brlCarry*lot,0)],
-      ['Diferença vs comprar hoje (R$)','–',fmtS(brlFwd*lot-brlNow*lot,0),fmtS(brlCarry*lot-brlNow*lot,0)],
+      ['Diferença contra a compra imediata (R$)','–',fmtS(brlFwd*lot-brlNow*lot,0),fmtS(brlCarry*lot-brlNow*lot,0)],
     ];
-    $('#tb8').innerHTML=`<tr><th></th><th>Comprar hoje</th><th>Comprar a prazo</th><th>Hoje + carregar</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+    $('#tb8').innerHTML=`<tr><th></th><th>Compra imediata</th><th>Compra a prazo</th><th>Imediata + carrego</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
     const aa=spread/cash*365/days*100;
-    $('#note8').innerHTML=`<b>Leitura.</b> Para ${tenorLabel(tenor)} (prompt ${fmtD(iso(p1))}, ${Math.round(days)} dias), o mercado cobra ${spread>=0?'um contango':'uma backwardation'} de <b>${fmtS(spread,2)} US$/t</b>, o que equivale a <b>${fmtS(aa,1)}% a.a.</b> sobre o preço — compare com o CDI de ${fmt(cdi,2)}% a.a. e com o custo de carregar por conta própria (${fmt(k.total/cash*365/days*100,1)}% a.a. com os parâmetros da seção 1). ${spread<0?`Em backwardation, esperar é remunerado: quem pode comprar a prazo paga US$ ${fmt(-spread,0)}/t a menos.`:spread/cash*365/days*100<(cdi||0)?`Em reais, o contango de ${fmt(aa,1)}% a.a. é menor que o CDI: antecipar a compra para "fugir" do contango custa mais caro em juros do que ele mesmo.`:`O contango supera o CDI: para quem tem armazém, comprar hoje e carregar pode compensar.`} ${fxMode==='lock'&&F?`O dólar travado (NDF teórico) fica em R$ ${fmt(F,4)}, ${fmtS((F/S-1)*100,2)}% acima da PTAX de hoje, pela diferença CDI × SOFR em ${du} dias úteis.`:'Com o dólar em aberto, o custo em reais do prazo depende da PTAX no vencimento.'} Na coluna "hoje + carregar" em reais, o capital é financiado ao CDI (${fmt(cdi,2)}% a.a.) em vez de SOFR + spread, mais armazém e seguro.`;
+    $('#note8').innerHTML=`<b>Custo do prazo.</b> Para ${tenorLabel(tenor)} (prompt ${fmtD(iso(p1))}, ${Math.round(days)} dias), ${spread>=0?'contango':'backwardation'} de <b>${fmtS(spread,2)} US$/t</b>, equivalente a <b>${fmtS(aa,1)}% a.a.</b> sobre o preço; CDI de ${fmt(cdi,2)}% a.a. e carry próprio de ${fmt(k.total/cash*365/days*100,1)}% a.a. com os parâmetros da seção 1. ${spread<0?`<b>Postergação remunerada.</b> A compra a prazo custa ${fmt(-spread,0)} US$/t menos que a imediata.`:spread/cash*365/days*100<(cdi||0)?`<b>Contango abaixo do CDI.</b> Antecipar a compra para evitar o contango custa mais em juros do que o próprio contango.`:`<b>Contango acima do CDI.</b> Com armazenagem disponível, a compra imediata com carrego pode custar menos que a compra a prazo.`} ${fxMode==='lock'&&F?`<b>Câmbio.</b> NDF teórico de R$ ${fmt(F,4)}, ${fmtS((F/S-1)*100,2)}% acima da PTAX atual, pelo diferencial CDI × SOFR em ${du} dias úteis.`:'<b>Câmbio.</b> Com o dólar em aberto, o custo em reais do prazo depende da PTAX no vencimento.'} Na coluna "imediata + carrego" em reais, o capital é financiado ao CDI (${fmt(cdi,2)}% a.a.) em lugar de SOFR + spread, mais armazenagem e seguro.`;
   }
   ['qLot','qTenor','qFx'].forEach(id=>$('#'+id).onchange=sec8); $('#qLot').oninput=sec8;
 
@@ -470,13 +470,13 @@
     lineChart('c10b','c10bt',{series:[{name:'3M US$/t',data:p3,color:css('--text-primary')}],labels:lab,yFmt:v=>fmt(v,0),h:200,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b><br>3M ${fmt(p3[i],0)} US$/t · fundos líquido ${fmtS(fundNet[i],0)} lotes`});
     $('#tb10').innerHTML=`<tr><th>Categoria</th><th>Comprado</th><th>Vendido</th><th>Líquido</th><th>Δ sem.</th><th>Part.</th></tr>`+Object.keys(CAT).map(c=>{const x=C[last][c],y=C[prev][c];return `<tr><td>${CAT[c][0]}</td><td>${fmt(x.L,0)}</td><td>${fmt(x.S,0)}</td><td class="${x.L-x.S>0?'dn':'up'}">${fmtS(x.L-x.S,0)}</td><td>${fmtS((x.L-x.S)-(y.L-y.S),0)}</td><td>${fmt(x.n,0)}</td></tr>`}).join('')+`<tr><td colspan="6" class="muted" style="text-align:left;white-space:normal">Lotes (1 lote = ${lotT} t). Inclui equivalente delta de opções. OI do relatório: ${fmt(oi(last),0)} lotes.</td></tr>`;
     const cp=corr(fundNet.slice(1).map((v,i)=>v-fundNet[i]),p3.slice(1).map((v,i)=>v!=null&&p3[i]!=null?v-p3[i]:0));
-    $('#t10').innerHTML=`<p class="big" style="font-size:16px">Fundos ${net(last,'fund')>0?'comprados':'vendidos'} em ${fmt(Math.abs(net(last,'fund'))*lotT/1000,0)} kt líquidos — percentil ${fmt(pctl(sortedF,net(last,'fund')),0)} desde 2021.</p>
-      <p class="muted">Correlação entre a variação semanal da posição dos fundos e a variação do preço 3M: <b>${fmt(cp,2)}</b>. ${cp>0.3?'Fundos tendem a comprar na alta e vender na baixa: o posicionamento acompanha a tendência e pode amplificá-la.':'A relação com o preço é fraca no histórico recente.'}</p>
-      <p class="muted">${pctl(sortedF,net(last,'fund'))>=85?'Posição comprada historicamente alta: há mais espaço para desmonte do que para novas compras — fonte potencial de pressão vendedora.':pctl(sortedF,net(last,'fund'))<=15?'Posição historicamente baixa (ou vendida): o caminho de menor resistência, se o quadro fundamental virar, é a recompra.':'Posição dentro da faixa habitual.'}</p>
-      <p class="muted">Relatório semanal com posições da sexta-feira anterior (${fmtD(last)}).</p>`;
+    $('#t10').innerHTML=`<p class="big" style="font-size:16px">Fundos ${net(last,'fund')>0?'comprados':'vendidos'} em ${fmt(Math.abs(net(last,'fund'))*lotT/1000,0)} kt líquidos, percentil ${fmt(pctl(sortedF,net(last,'fund')),0)} desde dez/2021.</p>
+      <p class="muted"><b>Posição e preço.</b> Correlação de <b>${fmt(cp,2)}</b> entre a variação semanal da posição líquida dos fundos e a variação do preço 3M. ${cp>0.3?'O posicionamento acompanha a tendência de preço e tende a amplificá-la.':'Relação fraca com o preço no período.'}</p>
+      <p class="muted"><b>Leitura do nível.</b> ${pctl(sortedF,net(last,'fund'))>=85?'Posição comprada no topo do histórico: margem maior para redução do que para novas compras, fonte potencial de pressão vendedora.':pctl(sortedF,net(last,'fund'))<=15?'Posição no piso do histórico (ou vendida): em caso de reversão dos fundamentos, o movimento provável é a recompra.':'Posição dentro da faixa histórica usual.'}</p>
+      <p class="muted">Relatório semanal com posições de sexta-feira (${fmtD(last)}). Fonte: LME. Elaboração: StoneX.</p>`;
   }
 
-  function renderAll(){ const ds=datesOf(metal); $('#sub').textContent=`${PT[metal]||metal} · LME Official Prices até ${fmtD(ds.at(-1))} · ${ds.length} pregões desde ${fmtD(ds[0])}`; sec1(); sec2(); sec3(); sec7(); sec8(); sec10(); }
+  function renderAll(){ const ds=datesOf(metal); $('#sub').textContent=`${PT[metal]||metal} · LME Official Prices até ${fmtD(ds.at(-1))} · ${ds.length} pregões desde ${fmtD(ds[0])} · Elaboração: StoneX`; sec1(); sec2(); sec3(); sec7(); sec8(); sec10(); }
   renderAll();
   window.setupExport({product:'StoneX Metais & Câmbio', sources:'Fontes: LME, BCB, NY Fed', selector:'main section'});
   let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,250)});
