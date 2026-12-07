@@ -25,7 +25,9 @@ scripts/lme_browser_snippets.js snippets para baixar o JSON direto do site da LM
 
 ## 2. Atualizar diariamente
 
-A LME publica os Official Prices entre 12:20 e 13:25 (Londres); o site mostra o dia anterior (*day-delayed*).
+A LME fixa os Official Prices entre 12:20 e 13:25 de Londres, mas o site público só os mostra no **dia útil seguinte**
+(*day-delayed*): o preço do dia D aparece em D+1 (a virada ocorre na madrugada de Londres). Colete em qualquer hora do dia
+útil seguinte — toda manhã, por exemplo, pega-se o pregão de ontem.
 O site é protegido por Cloudflare contra acesso automatizado, então a coleta parte sempre de um navegador
 com sessão real — o seu. Três formas, da mais simples à mais automática:
 
@@ -39,7 +41,7 @@ git add data && git commit -m "LME 2026-12-04" && git push
 ```
 
 **b) Tarefa agendada do Claude no app desktop.** O Claude abre a página no navegador do app, lê o JSON e roda o
-passo acima na pasta clonada do repositório, em dia útil, depois da publicação da LME. Exige o app aberto no horário.
+passo acima na pasta clonada do repositório, em dia útil, pela manhã (pega o pregão anterior). Exige o app aberto no horário.
 
 **c) Feed licenciado (Bloomberg / LSEG).** Se a mesa tiver terminal, exporte Cash/3M/Dez para o mesmo formato do CSV
 (ver abaixo) e rode `update_csv.py` — o painel não muda. Nesse caso vale incluir os prompts mensais.
