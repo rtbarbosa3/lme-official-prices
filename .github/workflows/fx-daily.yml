@@ -1,0 +1,32 @@
+name: Atualizar câmbio e juros (PTAX, CDI, Selic, SOFR)
+
+on:
+  schedule:
+    # 21:40 UTC = 18:40 em Brasília, dias úteis (PTAX de fechamento sai ~13h10; SOFR do dia anterior sai de manhã em NY)
+    - cron: "40 21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coletar PTAX e juros
+        run: python scripts/update_fx.py
+      - name: Commit se houver mudança
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ptax.csv data/rates.csv
+          if git diff --cached --quiet; then
+            echo "Sem dados novos."
+          else
+            git commit -m "Câmbio e juros: $(date -u +%Y-%m-%d)"
+            git push
+          fi
