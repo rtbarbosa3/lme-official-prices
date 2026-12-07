@@ -10,7 +10,8 @@ window.setupExport = function (opts) {
   const stamp = new Date().toISOString().slice(0, 10);
 
   function makeBtn(label, title, onClick) {
-    const b = document.createElement('button'); b.className = 'xbtn'; b.textContent = label; b.title = title; b.onclick = onClick; return b;
+    const b = document.createElement('button'); b.className = 'xbtn'; b.textContent = label; b.title = title; b.onclick = onClick;
+    b.style.cssText = 'position:static;top:auto;right:auto'; return b;
   }
   function note(sec, msg) {
     let n = sec.querySelector('.xnote'); if (!n) { n = document.createElement('div'); n.className = 'xnote'; sec.appendChild(n); }
@@ -43,6 +44,7 @@ window.setupExport = function (opts) {
     if (sec.querySelector('.xbtn')) return;
     const h = sec.querySelector('h2'); const name = 'StoneX_' + pageSlug + '_' + slug(h ? h.textContent : 'caixa_' + (i + 1)) + '_' + stamp + '.png';
     const wrap = document.createElement('div'); wrap.className = 'xwrap';
+    wrap.style.cssText = 'position:absolute;top:12px;right:14px;display:flex;gap:6px;z-index:2';
     wrap.appendChild(makeBtn('Exportar PNG', 'Baixa esta caixa como imagem (PNG, alta resolução)', () => exportPng(sec, name)));
     wrap.appendChild(makeBtn('Exportar PDF', 'Abre a impressão só desta caixa; escolha "Salvar como PDF"', () => exportPdf(sec)));
     sec.prepend(wrap);
