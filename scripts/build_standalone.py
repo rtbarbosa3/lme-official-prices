@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera versões com os CSVs embutidos (abrem sem servidor / servem para e-mail) em dist/:
    lme_curva_standalone.html (painel técnico), lme_simples_standalone.html (visão simples),
-   lme_dolar_standalone.html (dólar) e lme_analises_standalone.html (análises)."""
+   lme_dolar_standalone.html (dólar), lme_analises_standalone.html (análises) e lme_resumo_standalone.html (resumo diário)."""
 import re
 import base64
 from pathlib import Path
@@ -15,13 +15,14 @@ def emb(name, fid):
 
 
 EMBEDS = {
+    "resumo.html": ["lme_official_prices.csv:lme-data"],
     "index.html": ["lme_official_prices.csv:lme-data"],
     "simples.html": ["lme_official_prices.csv:lme-data"],
     "dolar.html": ["lme_official_prices.csv:lme-data", "ptax.csv:ptax-data", "rates.csv:rates-data"],
     "analises.html": ["lme_official_prices.csv:lme-data", "ptax.csv:ptax-data", "rates.csv:rates-data",
                       "lme_stocks.csv:stocks-data", "lme_cotr.csv:cotr-data"],
 }
-OUT = {"index.html": "lme_curva_standalone.html", "simples.html": "lme_simples_standalone.html",
+OUT = {"resumo.html": "lme_resumo_standalone.html", "index.html": "lme_curva_standalone.html", "simples.html": "lme_simples_standalone.html",
        "dolar.html": "lme_dolar_standalone.html", "analises.html": "lme_analises_standalone.html"}
 
 dist = ROOT / "dist"; dist.mkdir(exist_ok=True)
