@@ -6,6 +6,7 @@ publicados pela LME, com um painel estático para analisar a curva forward e os 
 ```
 data/lme_official_prices.csv   base de dados (formato longo, 1 linha por data × metal × vencimento × bid/offer)
 index.html                     painel técnico (lê o CSV; publique via GitHub Pages)
+resumo.html                    resumo diário: curva do pregão contra o anterior e histórico do spread 3M − Cash (alumínio, cobre, zinco)
 simples.html                   "visão simples" para clientes — mesma base, linguagem não técnica
 dolar.html                     aba do dólar: PTAX, média M-1, tonelada em reais e curva do dólar (CDI × SOFR)
 analises.html                  aba de análises: carry teórico, sazonalidade e episódios, estoques × spread, hedge natural,
@@ -124,6 +125,11 @@ logo ou texto do rodapé, edite só `assets/brand.css` e os arquivos em `assets/
 
 ## 6. As páginas
 
+**Resumo diário** (`resumo.html`): para alumínio, cobre e zinco, a curva do último pregão sobreposta à do pregão
+anterior (Δ por vencimento, tabela e comentário automático: nível, inclinação e posição no histórico), os cartões de
+Cash, 3 meses, spread 3M−Cash e dezembro mais próximo, e o mesmo gráfico de histórico do spread 3M−Cash da visão
+simples (12 meses, 3 anos ou desde 2021). Abre com uma tabela-resumo dos três metais.
+
 **Visão simples** (`simples.html`): selo do regime (backwardation/contango), frase-resumo, régua de inclinação com
 "há 1 mês" e "média 12 m", escada de preços por entrega, diferença 3M−Cash nos últimos 12 meses, o que muda por perfil
 (compra agora / pode esperar / tem estoque / contrato indexado) e perguntas rápidas. Cada caixa tem **Exportar PNG**
@@ -157,5 +163,5 @@ mensal entre metal e câmbio, para todos os metais, e índice de 24 meses; curva
 6. **Posicionamento (COTR)** — posição líquida semanal por categoria (fundos, comerciais, bancos/corretoras, outras
    instituições financeiras), percentil histórico dos fundos e último relatório.
 
-Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html`, `dist/lme_dolar_standalone.html` e `dist/lme_analises_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
+Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html`, `dist/lme_dolar_standalone.html`, `dist/lme_analises_standalone.html` e `dist/lme_resumo_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
 o PNG usa a biblioteca html-to-image via CDN, então precisa de conexão).
