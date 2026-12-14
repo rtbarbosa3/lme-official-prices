@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera o resumo diário curto da LME para WhatsApp a partir dos CSVs em data/.
+"""Gera o resumo diário curto da LME para WhatsApp a partir dos CSVs em data/, no formato da página resumo.html.
 
 Uso:
     python3 scripts/resumo_whatsapp.py            # último pregão da base
@@ -7,16 +7,20 @@ Uso:
     python3 scripts/resumo_whatsapp.py --no-png    # só o texto
 
 Saídas em dist/:
-    resumo_whatsapp_<data>.txt   texto pronto para colar no WhatsApp (negrito com *asteriscos*)
-    resumo_whatsapp_<data>.png   cartão-imagem (1080 px de largura), renderizado com Playwright/Chromium
-    resumo_whatsapp_<data>.html  o HTML do cartão (para ajustes)
-    wa_link_<data>.txt           link https://wa.me/?text=... que abre o WhatsApp com o texto pré-preenchido
+    resumo_whatsapp_<data>.txt           texto pronto para colar no WhatsApp (negrito com *asteriscos*)
+    resumo_whatsapp_<data>.png           relatório completo em imagem (1080 px de largura): visão geral + alumínio, cobre e zinco
+    resumo_whatsapp_<data>_1_visao.png   visão geral (tabela do pregão)                 ┐ as mesmas partes em imagens
+    resumo_whatsapp_<data>_2_aluminio.png, _3_cobre.png, _4_zinco.png                   ┘ separadas, para enviar como álbum
+    resumo_whatsapp_<data>.html          o HTML do relatório (para ajustes)
+    wa_link_<data>.txt                   link https://wa.me/?text=... com o texto pré-preenchido
 
-Fonte dos dados: LME Official Prices (Offer), PTAX venda (BCB), estoques e COTR da própria base.
+Cada bloco de metal traz: Cash, 3 meses, spread 3M − Cash (regime), Dez; curva forward do pregão contra o anterior com Δ por
+vencimento; comentário (nível, inclinação, contra o histórico) e histórico do spread com áreas de contango/backwardation.
+Fonte: LME Official Prices (Offer), PTAX venda (BCB), estoques e COTR da própria base. Elaboração: StoneX.
 """
 import csv
 import html
-import json
+import re
 import sys
 import urllib.parse
 from collections import defaultdict
@@ -27,17 +31,23 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 DIST = ROOT / "dist"
 
-METALS = ["Aluminium", "Copper", "Zinc", "Nickel", "Lead", "Tin"]
+METALS = ["Aluminium", "Copper", "Zinc"]
+OTHERS = ["Nickel", "Lead", "Tin"]
 PT = {"Aluminium": "Alumínio", "Copper": "Cobre", "Zinc": "Zinco", "Nickel": "Níquel", "Lead": "Chumbo", "Tin": "Estanho"}
-LOT = {"Aluminium": 25, "Copper": 25, "Zinc": 25, "Nickel": 6, "Lead": 25, "Tin": 5}
+SLUG = {"Aluminium": "aluminio", "Copper": "cobre", "Zinc": "zinco"}
 WEEKDAY = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+HIST_N = 250  # pregões no gráfico de histórico do spread (~12 meses)
+
+C = dict(navy="#040c17", navy2="#0d2a5c", blue="#1383f4", text="#0b1a33", muted="#5b6678", border="#dfe4ec", grid="#eceff3",
+         surf0="#f3f5f8", good="#0a9b3a", crit="#d62828", goodbg="#e6f5ea", critbg="#fcebe9", neutral="#eef1f5")
 
 
+# ----------------------------------------------------------------------------- formatação
 def fmt(v, d=0):
     if v is None:
         return "–"
-    s = f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    return s
+    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def fmts(v, d=0):
@@ -49,6 +59,46 @@ def fmtd(s):
     return f"{d}/{m}/{y}"
 
 
+def dm(s):  # dd/mm
+    return fmtd(s)[:5]
+
+
+def tenor_rank(t):
+    if t == "Cash":
+        return 0
+    if t == "3-month":
+        return 1
+    if t == "15-month":
+        return 2
+    m = re.match(r"^Dec-(\d\d)$", t)
+    return 10 + int(m.group(1)) if m else 99
+
+
+def tenor_pt(t):
+    return {"Cash": "Cash", "3-month": "3 meses", "15-month": "15 meses"}.get(t, "Dez/20" + t[4:] if t.startswith("Dec-") else t)
+
+
+def tenor_short(t):
+    return {"Cash": "Cash", "3-month": "3M", "15-month": "15M"}.get(t, "Dez/" + t[4:] if t.startswith("Dec-") else t)
+
+
+def regime_of(v):
+    return "bw" if v < 0 else "ct" if v > 0 else "fl"
+
+
+REGIME_NAME = {"bw": "Backwardation", "ct": "Contango", "fl": "Curva plana"}
+REGIME_WORD = {"bw": "backwardation", "ct": "contango", "fl": "curva plana"}
+
+
+def regime_color(r):
+    return C["crit"] if r == "bw" else C["good"] if r == "ct" else C["muted"]
+
+
+def cls(v):
+    return "up" if (v or 0) > 0 else "dn" if (v or 0) < 0 else ""
+
+
+# ----------------------------------------------------------------------------- dados
 def load_prices():
     db = defaultdict(lambda: defaultdict(dict))  # metal -> date -> tenor -> offer
     with (DATA / "lme_official_prices.csv").open(encoding="utf-8") as f:
@@ -59,16 +109,12 @@ def load_prices():
     return db
 
 
-def load_simple(name, key, val):
-    out = {}
+def load_rows(name):
     p = DATA / name
     if not p.exists():
-        return out
+        return []
     with p.open(encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r.get(val):
-                out[r[key]] = r
-    return out
+        return list(csv.DictReader(f))
 
 
 def last_on_or_before(keys, d):
@@ -76,163 +122,358 @@ def last_on_or_before(keys, d):
     return ks[-1] if ks else None
 
 
+def mean(xs):
+    return sum(xs) / len(xs) if xs else None
+
+
+def calc(db, metal, target):
+    D = db.get(metal)
+    if not D:
+        return None
+    dates = sorted(d for d in D if d <= target)
+    if len(dates) < 2:
+        return None
+    last, prev = dates[-1], dates[-2]
+    cur, pre = D[last], D[prev]
+    tenors = sorted({*cur, *pre}, key=tenor_rank)
+    tenors = [t for t in tenors if cur.get(t) is not None or pre.get(t) is not None]
+    cash, m3, cash_p, m3_p = cur.get("Cash"), cur.get("3-month"), pre.get("Cash"), pre.get("3-month")
+    if None in (cash, m3, cash_p, m3_p):
+        return None
+    spread, spread_p = m3 - cash, m3_p - cash_p
+    dec = next((t for t in tenors if t.startswith("Dec-")), None)
+    S = [(d, D[d]["3-month"] - D[d]["Cash"]) for d in dates if D[d].get("3-month") is not None and D[d].get("Cash") is not None]
+    vals = [v for _, v in S]
+    sorted_v = sorted(vals)
+    pctl = sum(1 for v in sorted_v if v <= spread) / len(sorted_v) * 100
+    l250 = S[-HIST_N:]
+    mn, mx = min(vals), max(vals)
+    return dict(metal=metal, name=PT[metal], slug=SLUG.get(metal, metal.lower()), dates=dates, last=last, prev=prev, cur=cur, pre=pre,
+                tenors=tenors, cash=cash, m3=m3, cash_p=cash_p, m3_p=m3_p, spread=spread, spread_p=spread_p, d_spread=spread - spread_p,
+                regime=regime_of(spread), regime_p=regime_of(spread_p), dec=dec, S=S, pctl=pctl,
+                avg250=mean([v for _, v in l250]), bw250=sum(1 for _, v in l250 if v < 0) / len(l250) * 100,
+                min_i=vals.index(mn), max_i=vals.index(mx), vals=vals)
+
+
 def build(target=None):
     db = load_prices()
-    dates = sorted(set().union(*[set(db[m].keys()) for m in METALS if m in db]))
-    if not dates:
+    all_dates = sorted(set().union(*[set(db[m].keys()) for m in METALS if m in db]))
+    if not all_dates:
         raise SystemExit("sem preços na base")
-    last = target or dates[-1]
-    if last not in dates:
+    last = target or all_dates[-1]
+    if last not in all_dates:
         raise SystemExit(f"sem pregão em {last}")
-    prev = [d for d in dates if d < last][-1]
+    R = [r for r in (calc(db, m, last) for m in METALS) if r]
+    if not R:
+        raise SystemExit("sem dados para alumínio, cobre e zinco")
+    prev = max(r["prev"] for r in R)
 
-    ptax = load_simple("ptax.csv", "date", "ptax_venda")
+    ptax = {r["date"]: float(r["ptax_venda"]) for r in load_rows("ptax.csv") if r.get("ptax_venda")}
     pd_ = last_on_or_before(ptax.keys(), last)
-    pd_prev = last_on_or_before([k for k in ptax if k < pd_], pd_) if pd_ else None  # PTAX anterior à usada
-    fx = float(ptax[pd_]["ptax_venda"]) if pd_ else None
-    fx_prev = float(ptax[pd_prev]["ptax_venda"]) if pd_prev else None
+    pd_prev = last_on_or_before([k for k in ptax if k < pd_], pd_) if pd_ else None
+    fx = ptax.get(pd_) if pd_ else None
+    fx_prev = ptax.get(pd_prev) if pd_prev else None
 
-    # estoques: data mais recente <= last
     stk = defaultdict(dict)
-    p = DATA / "lme_stocks.csv"
-    if p.exists():
-        with p.open(encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                stk[r["metal"]][r["date"]] = (float(r["closing_stock_t"]), float(r["cancelled_warrants_t"] or 0))
+    for r in load_rows("lme_stocks.csv"):
+        stk[r["metal"]][r["date"]] = float(r["closing_stock_t"])
+    cotr = defaultdict(dict)
+    for r in load_rows("lme_cotr.csv"):
+        if r["category"] == "fund":
+            cotr[r["metal"]][r["report_date"]] = float(r["long_lots"]) - float(r["short_lots"])
 
-    # COTR: último relatório
-    cotr = defaultdict(lambda: defaultdict(dict))
-    p = DATA / "lme_cotr.csv"
-    if p.exists():
-        with p.open(encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                cotr[r["metal"]][r["report_date"]][r["category"]] = (float(r["long_lots"]), float(r["short_lots"]))
+    for r in R:
+        m = r["metal"]
+        sd = sorted(d for d in stk[m] if d <= last)
+        r["stock"], r["stock_chg"], r["stock_date"] = (stk[m][sd[-1]], (stk[m][sd[-1]] - stk[m][sd[-2]]) if len(sd) > 1 else None, sd[-1]) if sd else (None, None, None)
+        cd = sorted(cotr[m])
+        r["fund"], r["fund_chg"], r["cotr_date"] = (cotr[m][cd[-1]], (cotr[m][cd[-1]] - cotr[m][cd[-2]]) if len(cd) > 1 else None, cd[-1]) if cd else (None, None, None)
+        r["brl"] = r["cash"] * fx if fx else None
 
-    rows = []
-    for m in METALS:
-        cur, pre = db[m].get(last, {}), db[m].get(prev, {})
-        cash, m3 = cur.get("Cash"), cur.get("3-month")
-        cash_p, m3_p = pre.get("Cash"), pre.get("3-month")
-        if cash is None or m3 is None:
-            continue
-        spread = m3 - cash
-        spread_p = (m3_p - cash_p) if (cash_p is not None and m3_p is not None) else None
-        dec = next((t for t in sorted(cur) if t.startswith("Dec-")), None)
-        var = (cash / cash_p - 1) * 100 if cash_p else None
-        # estoque
-        sd = last_on_or_before(stk[m].keys(), last) if m in stk else None
-        sprev = [d for d in sorted(stk[m]) if d < sd][-1] if sd and len(stk[m]) > 1 else None
-        stock = stk[m][sd][0] if sd else None
-        stock_chg = stk[m][sd][0] - stk[m][sprev][0] if sd and sprev else None
-        canc = stk[m][sd][1] if sd else None
-        # cotr
-        cd = sorted(cotr[m]) if m in cotr else []
-        fund = None
-        fund_chg = None
-        if cd:
-            L, S = cotr[m][cd[-1]].get("fund", (None, None))
-            if L is not None:
-                fund = L - S
-                if len(cd) > 1 and "fund" in cotr[m][cd[-2]]:
-                    L2, S2 = cotr[m][cd[-2]]["fund"]
-                    fund_chg = fund - (L2 - S2)
-        rows.append(dict(metal=m, name=PT[m], cash=cash, var=var, m3=m3, spread=spread, spread_p=spread_p,
-                         dec=dec, decp=cur.get(dec) if dec else None, brl=cash * fx if fx else None,
-                         stock=stock, stock_chg=stock_chg, canc=canc, stock_date=sd,
-                         fund=fund, fund_chg=fund_chg, cotr_date=cd[-1] if cd else None, lot=LOT[m]))
+    others = []
+    for m in OTHERS:
+        o = calc(db, m, last)
+        if o:
+            others.append(o)
 
     y, mo, d = map(int, last.split("-"))
-    wd = WEEKDAY[date(y, mo, d).weekday()]
-    return dict(last=last, prev=prev, wd=wd, fx=fx, fx_prev=fx_prev, fx_date=pd_, rows=rows)
+    return dict(last=last, prev=prev, wd=WEEKDAY[date(y, mo, d).weekday()], fx=fx, fx_prev=fx_prev, fx_date=pd_, R=R, others=others,
+                first=min(r["S"][0][0] for r in R))
 
 
-def regime(s):
-    return "backwardation" if s < 0 else "contango" if s > 0 else "curva plana"
+# ----------------------------------------------------------------------------- textos (iguais aos da página)
+def slope_text(r):
+    spread, spread_p, d_spread, regime, regime_p = r["spread"], r["spread_p"], r["d_spread"], r["regime"], r["regime_p"]
+    wider = abs(spread) > abs(spread_p)
+    adj = ("mais aberta" if wider else "mais estreita") if regime == "bw" else ("mais aberto" if wider else "mais estreito")
+    flipped = regime != regime_p and regime != "fl" and regime_p != "fl"
+    if regime == "fl":
+        return f"curva plana entre Cash e 3 meses (spread de 0 US$/t, contra {fmts(spread_p)} no pregão anterior)", adj, wider
+    if flipped:
+        return f"spread 3M − Cash de {fmts(spread)} US$/t: mudança de regime, de {REGIME_WORD[regime_p]} de {fmt(abs(spread_p))} US$/t para {REGIME_WORD[regime]}", adj, wider
+    if d_spread == 0:
+        return f"spread 3M − Cash de {fmts(spread)} US$/t: {REGIME_WORD[regime]} {'inalterada' if regime == 'bw' else 'inalterado'} no dia", adj, wider
+    return f"spread 3M − Cash de {fmts(spread)} US$/t: {REGIME_WORD[regime]} {fmt(abs(d_spread))} US$/t {adj} que no pregão anterior", adj, wider
+
+
+def comment(r, rich=True):
+    """Parágrafos Nível / Inclinação / Contra o histórico, como na página (rich=True devolve HTML)."""
+    cur, pre, tenors = r["cur"], r["pre"], r["tenors"]
+    cash, m3, cash_p, m3_p = r["cash"], r["m3"], r["cash_p"], r["m3_p"]
+    spread, spread_p, d_spread, regime, regime_p, dec = r["spread"], r["spread_p"], r["d_spread"], r["regime"], r["regime_p"], r["dec"]
+    dC, dM = cash - cash_p, m3 - m3_p
+    deltas = [(t, cur[t] - pre[t]) for t in tenors if cur.get(t) is not None and pre.get(t) is not None]
+    up, dn = sum(1 for _, d in deltas if d > 0), sum(1 for _, d in deltas if d < 0)
+    dmin, dmax = min(deltas, key=lambda x: x[1]), max(deltas, key=lambda x: x[1])
+    verb = lambda v: "subiu" if v > 0 else "caiu" if v < 0 else "ficou estável"
+    if dn == 0 and up > 0:
+        shape = f"Deslocamento para cima em toda a curva: de {fmts(dmin[1])} ({tenor_short(dmin[0])}) a {fmts(dmax[1])} US$/t ({tenor_short(dmax[0])})."
+    elif up == 0 and dn > 0:
+        shape = f"Deslocamento para baixo em toda a curva: de {fmts(dmin[1])} ({tenor_short(dmin[0])}) a {fmts(dmax[1])} US$/t ({tenor_short(dmax[0])})."
+    elif up == 0 and dn == 0:
+        shape = "Curva inalterada em todos os vencimentos."
+    else:
+        shape = f"Movimento desigual entre vencimentos: {fmts(dmin[1])} US$/t no {tenor_short(dmin[0])} e {fmts(dmax[1])} no {tenor_short(dmax[0])}."
+    B = (lambda s: f"<b>{s}</b>") if rich else (lambda s: f"*{s}*")
+    word = (lambda v: f"<b class='{'bw' if v < 0 else 'ct'}'>{'backwardation' if v < 0 else 'contango'}</b>" if v else "curva plana") if rich else (lambda v: "backwardation" if v < 0 else "contango" if v > 0 else "curva plana")
+    p_nivel = f"{B('Nível.')} Cash {verb(dC)}{f' {fmt(abs(dC))} US$/t ({fmts(dC / cash_p * 100, 1)}%)' if dC else ''} e o 3 meses {verb(dM)}{f' {fmt(abs(dM))} US$/t ({fmts(dM / m3_p * 100, 1)}%)' if dM else ''} entre {fmtd(r['prev'])} e {fmtd(r['last'])}. {shape}"
+    _, adj, wider = slope_text(r)
+    if regime != regime_p and regime_p != "fl" and regime != "fl":
+        p_incl = f"{B('Mudança de regime.')} O spread 3M − Cash passou de {fmts(spread_p)} para {fmts(spread)} US$/t: a curva saiu de {word(spread_p)} de {fmt(abs(spread_p))} US$/t para {word(spread)} de {fmt(abs(spread))} US$/t."
+    elif d_spread == 0:
+        p_incl = f"{B('Inclinação.')} Spread 3M − Cash inalterado em {fmts(spread)} US$/t ({word(spread)})."
+    else:
+        tail = (" (prêmio maior do Cash sobre o 3 meses)" if wider else " (prêmio menor do Cash sobre o 3 meses)") if regime == "bw" else \
+               (" (custo de carrego maior embutido no 3 meses)" if wider else " (custo de carrego menor embutido no 3 meses)") if regime == "ct" else ""
+        p_incl = f"{B('Inclinação.')} Spread 3M − Cash de {fmts(spread)} US$/t, contra {fmts(spread_p)} no pregão anterior: {word(spread)} {fmt(abs(d_spread))} US$/t {adj}{tail}."
+    if dec and cur.get(dec) is not None and pre.get(dec) is not None:
+        p_incl += f" Spread {tenor_short(dec)} − Cash de {fmts(cur[dec] - cash)} US$/t ({fmts((cur[dec] - cash) - (pre[dec] - cash_p))} no dia)."
+    S = r["S"]
+    p_hist = (f"{B('Contra o histórico.')} Spread atual no percentil {fmt(r['pctl'])} da base desde {fmtd(S[0][0])}"
+              + (f" (mais inclinado para {REGIME_WORD[regime]} que {fmt(100 - r['pctl'] if regime == 'bw' else r['pctl'])}% dos pregões)" if regime != "fl" else "")
+              + f"; média de 12 meses de {fmts(r['avg250'])} US$/t; {fmt(r['bw250'])}% dos últimos {min(HIST_N, len(S))} pregões em backwardation."
+              + f" Extremos da base: {fmts(r['vals'][r['min_i']])} US$/t em {fmtd(S[r['min_i']][0])} e {fmts(r['vals'][r['max_i']])} US$/t em {fmtd(S[r['max_i']][0])}.")
+    return p_nivel, p_incl, p_hist
 
 
 def text_message(B):
-    L = []
-    L.append(f"*LME · Resumo do pregão {fmtd(B['last'])}* ({B['wd']})")
-    L.append("_Official Prices, US$/t · Cash e 3 meses · variação contra o pregão anterior_")
+    R = B["R"]
+    names = [r["name"].lower() for r in R]
+    L = [f"*LME · Resumo do pregão {fmtd(B['last'])}* ({B['wd']})",
+         f"_Curva de {dm(B['last'])} contra {dm(B['prev'])} · {', '.join(names[:-1])} e {names[-1]} · Official Prices, Offer, US$/t_", ""]
+    frases = [f"{r['name'].lower()} em {'curva plana' if r['regime'] == 'fl' else REGIME_WORD[r['regime']] + ' de ' + fmt(abs(r['spread'])) + ' US$/t'}" for r in R]
+    fr = ("; ".join(frases[:-1]) + " e " + frases[-1] + ".") if len(frases) > 1 else frases[0] + "."
+    L.append(fr[0].upper() + fr[1:])
     L.append("")
-    for r in B["rows"]:
-        arrow = "▲" if (r["var"] or 0) > 0.05 else "▼" if (r["var"] or 0) < -0.05 else "▬"
-        L.append(f"*{r['name']}* {arrow} Cash {fmt(r['cash'])} ({fmts(r['var'], 1)}%) · 3M {fmt(r['m3'])} · {regime(r['spread'])} {fmts(r['spread'])}"
-                 + (f" · {r['dec'].replace('Dec-', 'Dez/')} {fmt(r['decp'])}" if r["dec"] else ""))
-    L.append("")
+    for r in R:
+        dC, dM = r["cash"] - r["cash_p"], r["m3"] - r["m3_p"]
+        arrow = "▲" if dC > 0 else "▼" if dC < 0 else "▬"
+        st, _, _ = slope_text(r)
+        L.append(f"*{r['name']}* {arrow} {REGIME_NAME[r['regime']]} · P{fmt(r['pctl'])}")
+        L.append(f"Cash {fmt(r['cash'])} ({fmts(dC)}, {fmts(dC / r['cash_p'] * 100, 1)}%) · 3M {fmt(r['m3'])} ({fmts(dM)})"
+                 + (f" · {tenor_short(r['dec'])} {fmt(r['cur'][r['dec']])} ({fmts(r['cur'][r['dec']] - r['cash'])} vs Cash)" if r["dec"] and r["cur"].get(r["dec"]) is not None else ""))
+        L.append(st[0].upper() + st[1:] + ".")
+        p_nivel, _, _ = comment(r, rich=False)
+        L.append(p_nivel.split(". ", 1)[1] if ". " in p_nivel else p_nivel)  # só a forma do movimento da curva
+        L.append("")
     if B["fx"]:
         fxv = (B["fx"] / B["fx_prev"] - 1) * 100 if B["fx_prev"] else None
-        L.append(f"*Dólar PTAX* R$ {fmt(B['fx'], 4)} ({fmts(fxv, 2)}%) · {fmtd(B['fx_date'])}")
-        cu = next((r for r in B["rows"] if r["metal"] == "Copper"), None)
-        al = next((r for r in B["rows"] if r["metal"] == "Aluminium"), None)
-        parts = [f"{r['name'].lower()} R$ {fmt(r['brl'])}/t" for r in (al, cu) if r and r["brl"]]
-        if parts:
-            L.append("Em reais (Cash × PTAX): " + " · ".join(parts))
-    st = [r for r in B["rows"] if r["stock"] is not None]
+        L.append(f"*Dólar PTAX* R$ {fmt(B['fx'], 4)} ({fmts(fxv, 2)}%, {fmtd(B['fx_date'])}) · em reais (Cash × PTAX): " + " · ".join(f"{r['name'].lower()} R$ {fmt(r['brl'])}/t" for r in R if r["brl"]))
+    if B["others"]:
+        L.append("*Outros metais* (Cash, Δ dia, 3M−Cash): " + " · ".join(f"{o['name'].lower()} {fmt(o['cash'])} ({fmts((o['cash'] / o['cash_p'] - 1) * 100, 1)}%, {fmts(o['spread'])})" for o in B["others"]))
+    st = [r for r in R if r["stock"] is not None]
     if st:
-        sd = st[0]["stock_date"]
-        L.append("")
-        L.append(f"*Estoques LME* ({fmtd(sd)}, t): " + " · ".join(f"{r['name'].lower()} {fmt(r['stock'])} ({fmts(r['stock_chg'])})" for r in st[:3]))
-    ct = [r for r in B["rows"] if r["fund"] is not None]
+        L.append(f"*Estoques LME* ({fmtd(st[0]['stock_date'])}, t): " + " · ".join(f"{r['name'].lower()} {fmt(r['stock'])} ({fmts(r['stock_chg'])})" for r in st))
+    ct = [r for r in R if r["fund"] is not None]
     if ct:
-        L.append(f"*COTR fundos* (líquido, lotes, {fmtd(ct[0]['cotr_date'])}): " + " · ".join(f"{r['name'].lower()} {fmts(r['fund'])} ({fmts(r['fund_chg'])})" for r in ct[:3]))
-    # destaque automático: maior variação e spread mais apertado
-    big = max(B["rows"], key=lambda r: abs(r["var"] or 0))
-    bw = [r for r in B["rows"] if r["spread"] < 0]
+        L.append(f"*COTR fundos* (líquido, lotes, {fmtd(ct[0]['cotr_date'])}): " + " · ".join(f"{r['name'].lower()} {fmts(r['fund'])} ({fmts(r['fund_chg'])})" for r in ct))
     L.append("")
-    note = f"Destaque: {big['name'].lower()} {fmts(big['var'], 1)}% no Cash."
-    if bw:
-        t = min(bw, key=lambda r: r["spread"])
-        note += f" Backwardation mais forte: {t['name'].lower()} ({fmts(t['spread'])} US$/t Cash-3M)."
-    else:
-        note += " Todos os metais em contango."
-    L.append(note)
-    L.append("")
-    L.append("Fonte: LME, BCB · Elaboração: StoneX · Painel: https://rtbarbosa3.github.io/lme-official-prices/")
+    L.append("Fonte: LME, BCB · Elaboração: StoneX · Relatório completo: https://rtbarbosa3.github.io/lme-official-prices/resumo.html")
     return "\n".join(L)
 
 
-def card_html(B):
-    rows = ""
-    for r in B["rows"]:
-        v = r["var"] or 0
-        cls = "up" if v > 0.05 else "dn" if v < -0.05 else ""
-        sp = r["spread"]
-        rows += f"""<tr><td class="m">{r['name']}</td><td>{fmt(r['cash'])}</td><td class="{cls}">{fmts(r['var'],1)}%</td><td>{fmt(r['m3'])}</td>
-        <td><span class="pill {'bw' if sp<0 else 'ct' if sp>0 else ''}">{fmts(sp)}</span></td><td>{fmt(r['decp']) if r['decp'] else '–'}</td>
-        <td class="muted">{fmt(r['stock']) if r['stock'] else '–'}</td></tr>"""
+# ----------------------------------------------------------------------------- gráficos (SVG)
+def curve_svg(r, W=992, H=360):
+    cur, pre, tenors = r["cur"], r["pre"], r["tenors"]
+    l, rr, t, b = 96, 210, 34, 54
+    allp = [v for tn in tenors for v in (cur.get(tn), pre.get(tn)) if v is not None]
+    cmin, cmax = min(allp), max(allp)
+    pad = (cmax - cmin) * 0.16 or 10
+    cmin, cmax = cmin - pad, cmax + pad
+    n = len(tenors)
+    x = lambda i: l + i * (W - l - rr) / max(1, n - 1)
+    y = lambda p: t + (cmax - p) / (cmax - cmin) * (H - t - b)
+    step = next((s for s in [5, 10, 25, 50, 100, 250, 500, 1000, 2500] if (cmax - cmin) / s <= 7), 1000)
+    g = []
+    v = -(-cmin // step) * step
+    while v <= cmax:
+        g.append(f'<line x1="{l}" x2="{W - rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="{C["grid"]}"/><text x="{l - 10}" y="{y(v) + 7:.1f}" text-anchor="end" fill="{C["muted"]}" font-size="20">{fmt(v)}</text>')
+        v += step
+    for i, tn in enumerate(tenors):
+        g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/><text x="{x(i):.1f}" y="{H - b + 28}" text-anchor="middle" fill="{C["muted"]}" font-size="21">{tenor_pt(tn)}</text>')
+    series = [(f"Anterior ({dm(r['prev'])})", pre, C["blue"], 3, 0.8, 6), (f"Atual ({dm(r['last'])})", cur, regime_color(r["regime"]), 4.5, 1, 7.5)]
+    ends = []
+    for label, src, col, w, op, rad in series:
+        pts = [None if src.get(tn) is None else (x(i), y(src[tn])) for i, tn in enumerate(tenors)]
+        d, pen = "", False
+        for p in pts:
+            if not p:
+                pen = False
+                continue
+            d += ("L" if pen else "M") + f"{p[0]:.1f} {p[1]:.1f}"
+            pen = True
+        g.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linejoin="round" opacity="{op}"/>')
+        for p in pts:
+            if p:
+                g.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="{rad}" fill="{col}" stroke="#fff" stroke-width="3"/>')
+        lp = next((p for p in reversed(pts) if p), None)
+        if lp:
+            ends.append([lp[0], lp[1], label, col])
+    ends.sort(key=lambda e: e[1])
+    for i in range(1, len(ends)):
+        if ends[i][1] - ends[i - 1][1] < 24:
+            ends[i][1] = ends[i - 1][1] + 24
+    for ex, ey, label, col in ends:
+        g.append(f'<text x="{ex + 12:.1f}" y="{ey + 7:.1f}" fill="{col}" font-weight="700" font-size="21">{label}</text>')
+    for i, tn in enumerate(tenors):
+        if cur.get(tn) is None or pre.get(tn) is None:
+            continue
+        dlt = cur[tn] - pre[tn]
+        yy = min(y(cur[tn]), y(pre[tn])) - 16
+        anchor, xx = ("start", x(i) + 6) if i == 0 else ("middle", x(i))
+        g.append(f'<text x="{xx:.1f}" y="{yy:.1f}" text-anchor="{anchor}" font-size="20" font-weight="700" fill="{C["good"] if dlt > 0 else C["crit"] if dlt < 0 else C["muted"]}">{fmts(dlt)}</text>')
+    return f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{"".join(g)}</svg>'
+
+
+def hist_svg(r, W=992, H=270):
+    S = r["S"][-HIST_N:]
+    l, rr, t, b = 96, 100, 20, 50
+    vals = [v for _, v in S]
+    vmin, vmax = min(0, *vals), max(0, *vals)
+    pad = (vmax - vmin) * 0.1 or 5
+    n = len(S)
+    x = lambda i: l + i * (W - l - rr) / max(1, n - 1)
+    y = lambda v: t + (vmax + pad - v) / ((vmax + pad) - (vmin - pad)) * (H - t - b)
+    line = "".join(f"{'L' if i else 'M'}{x(i):.1f} {y(v):.1f}" for i, (_, v) in enumerate(S))
+    area = f"M{x(0):.1f} {y(0):.1f} " + " ".join(f"L{x(i):.1f} {y(v):.1f}" for i, (_, v) in enumerate(S)) + f" L{x(n - 1):.1f} {y(0):.1f} Z"
+    sl = r["slug"]
+    g = [f'<defs><clipPath id="cpUp-{sl}"><rect x="0" y="0" width="{W}" height="{y(0):.1f}"/></clipPath><clipPath id="cpDn-{sl}"><rect x="0" y="{y(0):.1f}" width="{W}" height="{H}"/></clipPath></defs>']
+    step = next((s for s in [5, 10, 25, 50, 100, 200, 500, 1000] if (vmax - vmin) / s <= 6), 1000)
+    v = -(-(vmin - pad) // step) * step
+    while v <= vmax + pad:
+        g.append(f'<line x1="{l}" x2="{W - rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="{C["grid"]}"/><text x="{l - 10}" y="{y(v) + 7:.1f}" text-anchor="end" fill="{C["muted"]}" font-size="20">{fmts(v)}</text>')
+        v += step
+    g.append(f'<path d="{area}" fill="{C["good"]}" opacity=".18" clip-path="url(#cpUp-{sl})"/><path d="{area}" fill="{C["crit"]}" opacity=".18" clip-path="url(#cpDn-{sl})"/>')
+    g.append(f'<line x1="{l}" x2="{W - rr}" y1="{y(0):.1f}" y2="{y(0):.1f}" stroke="{C["muted"]}" stroke-width="1.5"/>')
+    g.append(f'<path d="{line}" fill="none" stroke="{C["text"]}" stroke-width="2.5" stroke-linejoin="round"/>')
+    # rótulos de mês no eixo x
+    seen, last_x = S[0][0][:7], -1e9
+    for i, (d, _) in enumerate(S):
+        ym = d[:7]
+        if ym != seen:
+            seen = ym
+            if x(i) - last_x >= 78 and (n - 1 - i) > 6:
+                g.append(f'<text x="{x(i):.1f}" y="{H - b + 28}" text-anchor="middle" fill="{C["muted"]}" font-size="19">{MES[int(d[5:7]) - 1]}/{d[2:4]}</text>')
+                last_x = x(i)
+    # último ponto
+    lx, ly = x(n - 1), y(S[-1][1])
+    g.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="7" fill="{regime_color(r["regime"])}" stroke="#fff" stroke-width="3"/>')
+    g.append(f'<text x="{lx + 14:.1f}" y="{ly + 7:.1f}" text-anchor="start" font-size="21" font-weight="700" fill="{regime_color(r["regime"])}">{fmts(S[-1][1])}</text>')
+    return f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{"".join(g)}</svg>'
+
+
+# ----------------------------------------------------------------------------- HTML do relatório
+CSS = f"""
+:root{{--navy:{C['navy']};--navy2:{C['navy2']};--blue:{C['blue']};--text:{C['text']};--muted:{C['muted']};--border:{C['border']};--surf0:{C['surf0']};--good:{C['good']};--crit:{C['crit']}}}
+body{{margin:0;background:#fff;font:25px/1.4 "Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--text);width:1080px}}
+.top{{background:linear-gradient(90deg,var(--navy),var(--navy2));color:#fff;padding:30px 44px;display:flex;justify-content:space-between;align-items:center;gap:20px}}
+.top h1{{margin:0;font-size:38px;font-weight:800;letter-spacing:-.01em}} .top .d{{font-size:22px;opacity:.85;margin-top:6px;line-height:1.35}}
+.brand{{font-size:34px;font-weight:800;letter-spacing:.02em;text-align:right;white-space:nowrap}} .brand small{{display:block;font-size:17px;font-weight:400;opacity:.8;letter-spacing:.08em}}
+section{{padding:26px 44px 30px;border-bottom:10px solid var(--surf0)}} section:last-child{{border-bottom:0}}
+h2{{margin:0 0 8px;font-size:32px;font-weight:800}} h3{{margin:18px 0 6px;font-size:19px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}}
+.lead{{color:var(--muted);margin:0 0 14px;font-size:23px}}
+.pill{{display:inline-block;font-weight:700;font-size:20px;letter-spacing:.03em;padding:5px 14px;border-radius:999px;vertical-align:middle;margin-left:10px}}
+.pill.sm{{font-size:17px;padding:4px 10px}} .pill.bw{{background:{C['critbg']};color:var(--crit)}} .pill.ct{{background:{C['goodbg']};color:var(--good)}} .pill.fl{{background:{C['neutral']};color:var(--muted)}}
+table{{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:22px}} .sm{{font-size:16px;color:var(--muted);display:block;line-height:1.1}}
+th{{text-align:right;color:var(--muted);font-weight:500;font-size:16px;padding:0 6px 8px;border-bottom:2px solid var(--border);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}}
+td{{text-align:right;padding:9px 6px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}} th:first-child,td:first-child{{text-align:left}} td.m{{font-weight:700}}
+td.up,.up{{color:var(--good)}} td.dn,.dn{{color:var(--crit)}} .muted{{color:var(--muted)}}
+.nums{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 6px}}
+.num{{background:var(--surf0);border:1px solid var(--border);border-radius:14px;padding:12px 14px}}
+.num .l{{font-size:18px;color:var(--muted)}} .num .v{{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.15}} .num .s{{font-size:17px;color:var(--muted);margin-top:4px;line-height:1.3}}
+.num.bw .v{{color:var(--crit)}} .num.ct .v{{color:var(--good)}} .num .s.up{{color:var(--good)}} .num .s.dn{{color:var(--crit)}}
+.analysis{{font-size:21px;line-height:1.45;background:var(--surf0);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin:10px 0 6px}}
+.analysis p{{margin:0 0 8px}} .analysis p:last-child{{margin:0}} .analysis b.bw{{color:var(--crit)}} .analysis b.ct{{color:var(--good)}}
+.line{{font-size:21px;color:var(--muted);margin-top:12px}} .line b{{color:var(--text)}}
+.foot{{padding:16px 44px 26px;font-size:19px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}}
+svg{{display:block;width:100%;height:auto}}
+"""
+
+
+def report_html(B):
+    R = B["R"]
+    names = [r["name"].lower() for r in R]
+    lista = (", ".join(names[:-1]) + " e " + names[-1]) if len(names) > 1 else names[0]
+    frases = [f"{r['name'].lower()} em {'curva plana' if r['regime'] == 'fl' else REGIME_WORD[r['regime']] + ' de ' + fmt(abs(r['spread'])) + ' US$/t'}" for r in R]
+    frase = (("; ".join(frases[:-1]) + " e " + frases[-1]) if len(frases) > 1 else frases[0])
+    frase = frase[0].upper() + frase[1:] + "."
     fxv = (B["fx"] / B["fx_prev"] - 1) * 100 if B["fx"] and B["fx_prev"] else None
-    dec_label = next((r["dec"].replace("Dec-", "Dez/") for r in B["rows"] if r["dec"]), "Dez")
-    st_date = next((r["stock_date"] for r in B["rows"] if r["stock_date"]), None)
-    ct = [r for r in B["rows"] if r["fund"] is not None]
-    cotr_line = ""
+    rows = ""
+    for r in R:
+        dC, dM = r["cash"] - r["cash_p"], r["m3"] - r["m3_p"]
+        rows += (f'<tr><td class="m">{r["name"]}</td><td>{fmt(r["cash"])}</td><td class="{cls(dC)}">{fmts(dC)}<span class="sm">{fmts(dC / r["cash_p"] * 100, 1)}%</span></td>'
+                 f'<td>{fmt(r["m3"])}</td><td class="{cls(dM)}">{fmts(dM)}<span class="sm">{fmts(dM / r["m3_p"] * 100, 1)}%</span></td><td class="{cls(r["spread"])}">{fmts(r["spread"])}</td>'
+                 f'<td class="{cls(r["d_spread"])}">{fmts(r["d_spread"])}</td><td><span class="pill sm {r["regime"]}" style="margin:0">{REGIME_NAME[r["regime"]]}</span></td><td>P{fmt(r["pctl"])}</td></tr>')
+    others = ""
+    if B["others"]:
+        others = '<div class="line"><b>Outros metais</b> (Cash · Δ dia · 3M − Cash): ' + " · ".join(
+            f"{o['name'].lower()} <b>{fmt(o['cash'])}</b> ({fmts((o['cash'] / o['cash_p'] - 1) * 100, 1)}%, {fmts(o['spread'])})" for o in B["others"]) + "</div>"
+    st = [r for r in R if r["stock"] is not None]
+    ct = [r for r in R if r["fund"] is not None]
+    extras = ""
+    if B["fx"]:
+        extras += f'<div class="line"><b>Dólar PTAX</b> R$ {fmt(B["fx"], 4)} ({fmts(fxv, 2)}%, {fmtd(B["fx_date"])}) · em reais (Cash × PTAX): ' + " · ".join(f"{r['name'].lower()} <b>R$ {fmt(r['brl'])}/t</b>" for r in R if r["brl"]) + "</div>"
+    extras += others
+    if st:
+        extras += f'<div class="line"><b>Estoques LME</b> ({fmtd(st[0]["stock_date"])}, t): ' + " · ".join(f"{r['name'].lower()} <b>{fmt(r['stock'])}</b> ({fmts(r['stock_chg'])})" for r in st) + "</div>"
     if ct:
-        cotr_line = f"<div class='line'><b>COTR · fundos líquidos</b> ({fmtd(ct[0]['cotr_date'])}, lotes): " + " · ".join(f"{r['name'].lower()} <b>{fmts(r['fund'])}</b> ({fmts(r['fund_chg'])})" for r in ct[:3]) + "</div>"
-    return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>
-    :root{{--navy:#040c17;--navy2:#0b1a33;--blue:#1383f4;--text:#0b1a33;--muted:#5b6678;--border:#dfe4ec;--good:#0a9b3a;--crit:#d62828}}
-    body{{margin:0;background:#fff;font:26px/1.35 "Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--text);width:1080px}}
-    .top{{background:linear-gradient(90deg,var(--navy),#0d2a5c);color:#fff;padding:34px 44px;display:flex;justify-content:space-between;align-items:center}}
-    .top h1{{margin:0;font-size:38px;font-weight:800;letter-spacing:-.01em}} .top .d{{font-size:24px;opacity:.85;margin-top:6px}}
-    .brand{{font-size:34px;font-weight:800;letter-spacing:.02em}} .brand small{{display:block;font-size:18px;font-weight:400;opacity:.8;letter-spacing:.08em}}
-    .body{{padding:28px 44px 34px}}
-    table{{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:27px}}
-    th{{text-align:right;color:var(--muted);font-weight:500;font-size:20px;padding:0 10px 10px;border-bottom:2px solid var(--border);text-transform:uppercase;letter-spacing:.04em}}
-    td{{text-align:right;padding:13px 10px;border-bottom:1px solid var(--border)}} th:first-child,td:first-child{{text-align:left}} td.m{{font-weight:700}}
-    td.up{{color:var(--good)}} td.dn{{color:var(--crit)}} .muted{{color:var(--muted)}}
-    .pill{{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:23px}} .pill.bw{{background:#fcebe9;color:var(--crit)}} .pill.ct{{background:#e6f5ea;color:var(--good)}}
-    .line{{margin-top:18px;font-size:24px;color:var(--muted)}} .line b{{color:var(--text)}}
-    .foot{{margin-top:26px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--muted);display:flex;justify-content:space-between}}
-    </style></head><body>
-    <div class="top"><div><h1>LME · Resumo do pregão</h1><div class="d">{fmtd(B['last'])} ({B['wd']}) · Official Prices, US$/t · contra {fmtd(B['prev'])}</div></div><div class="brand">StoneX<small>METAIS &amp; CÂMBIO</small></div></div>
-    <div class="body">
-    <table><tr><th>Metal</th><th>Cash</th><th>Var.</th><th>3 meses</th><th>3M − Cash</th><th>{html.escape(dec_label)}</th><th>Estoque (t)</th></tr>{rows}</table>
-    <div class="line"><b>Dólar PTAX</b> R$ {fmt(B['fx'],4) if B['fx'] else '–'} ({fmts(fxv,2)}%, {fmtd(B['fx_date']) if B['fx_date'] else '–'}) · em reais: """ + " · ".join(f"{r['name'].lower()} <b>R$ {fmt(r['brl'])}/t</b>" for r in B["rows"][:2] if r["brl"]) + f"""</div>
-    {cotr_line}
-    <div class="foot"><span>Fonte: LME, BCB{(' · estoques de ' + fmtd(st_date)) if st_date else ''} · Elaboração: StoneX</span><span>rtbarbosa3.github.io/lme-official-prices</span></div>
-    </div></body></html>"""
+        extras += f'<div class="line"><b>COTR · fundos líquidos</b> ({fmtd(ct[0]["cotr_date"])}, lotes): ' + " · ".join(f"{r['name'].lower()} <b>{fmts(r['fund'])}</b> ({fmts(r['fund_chg'])})" for r in ct) + "</div>"
+
+    secs = [f"""<section id="visao"><h2>Resumo do pregão: {lista}</h2>
+      <p class="lead"><b>Pregão de {fmtd(B['last'])} contra {fmtd(B['prev'])}.</b> {html.escape(frase)}</p>
+      <table><tr><th>Metal</th><th>Cash</th><th>Δ dia</th><th>3 meses</th><th>Δ dia</th><th>3M − Cash</th><th>Δ spread</th><th>Regime</th><th>Percentil</th></tr>{rows}</table>
+      <div class="muted" style="font-size:18px;margin-top:8px">Preço Offer (Cash Offer = LME Official Settlement Price), US$/t. Δ = variação contra o pregão anterior. Percentil do spread 3M − Cash na base desde {fmtd(B['first'])}.</div>
+      {extras}</section>"""]
+    for r in R:
+        cur, pre, dec = r["cur"], r["pre"], r["dec"]
+        dC, dM = r["cash"] - r["cash_p"], r["m3"] - r["m3_p"]
+        st_, _, _ = slope_text(r)
+        card = lambda l_, v_, s_, sc, extra="": f'<div class="num {extra}"><div class="l">{l_}</div><div class="v">{v_}</div><div class="s {sc}">{s_}</div></div>'
+        nums = card("Cash", fmt(r["cash"]), f"{fmts(dC)} US$/t ({fmts(dC / r['cash_p'] * 100, 1)}%) no dia", cls(dC)) \
+            + card("3 meses", fmt(r["m3"]), f"{fmts(dM)} US$/t ({fmts(dM / r['m3_p'] * 100, 1)}%) no dia", cls(dM)) \
+            + card("Spread 3M − Cash", fmts(r["spread"]), f"{fmts(r['d_spread'])} US$/t vs anterior · {REGIME_WORD[r['regime']]}", cls(r["d_spread"]), r["regime"])
+        if dec and cur.get(dec) is not None:
+            dD = cur[dec] - pre[dec] if pre.get(dec) is not None else None
+            nums += card(tenor_pt(dec), fmt(cur[dec]), f"{'–' if dD is None else fmts(dD) + ' US$/t no dia'} · {fmts(cur[dec] - r['cash'])} vs Cash", cls(dD))
+        else:
+            nums += card("Pregões na base", fmt(len(r["dates"])), f"desde {fmtd(r['dates'][0])}", "")
+        p1, p2, p3 = comment(r)
+        secs.append(f"""<section id="m-{r['slug']}"><h2>{r['name']}: pregão de {fmtd(r['last'])} contra {fmtd(r['prev'])} <span class="pill {r['regime']}">{REGIME_NAME[r['regime']]}</span></h2>
+          <p class="lead">Cash a US$ {fmt(r['cash'])}/t ({fmts(dC)} US$/t, {fmts(dC / r['cash_p'] * 100, 1)}% no dia); {html.escape(st_)}.</p>
+          <div class="nums">{nums}</div>
+          <h3>Curva forward: pregão atual e anterior</h3>{curve_svg(r)}
+          <div class="analysis"><p>{p1}</p><p>{p2}</p><p>{p3}</p></div>
+          <h3>Spread 3M − Cash: últimos {min(HIST_N, len(r['S']))} pregões</h3>{hist_svg(r)}
+          <div class="muted" style="font-size:18px;margin-top:6px">Spread = preço de 3 meses menos Cash (US$/t). Área verde: contango; área vermelha: backwardation. Fonte: LME. Elaboração: StoneX.</div>
+        </section>""")
+    return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>{CSS}</style></head><body>
+    <div class="top"><div><h1>LME · Resumo do pregão de {fmtd(B['last'])}</h1><div class="d">Curva de {fmtd(B['last'])} ({B['wd']}) contra {fmtd(B['prev'])} e histórico do spread 3M − Cash · {lista} · LME Official Prices, preço Offer, US$/t</div></div><div class="brand">StoneX<small>METAIS &amp; CÂMBIO</small></div></div>
+    {''.join(secs)}
+    <div class="foot"><span>Fonte: London Metal Exchange (Official Prices, D+1), BCB · Elaboração: StoneX · Conteúdo informativo, não é recomendação de negociação.</span><span>rtbarbosa3.github.io/lme-official-prices</span></div>
+    </body></html>"""
 
 
-def render_png(html_path: Path, png_path: Path):
+def render_png(html_path: Path, png_path: Path, parts):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -240,10 +481,14 @@ def render_png(html_path: Path, png_path: Path):
         return False
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={"width": 1080, "height": 600}, device_scale_factor=2)
+        pg = b.new_page(viewport={"width": 1080, "height": 800}, device_scale_factor=2)
         pg.goto(html_path.resolve().as_uri())
         pg.wait_for_timeout(300)
         pg.screenshot(path=str(png_path), full_page=True)
+        for sel, out in parts:
+            el = pg.query_selector(sel)
+            if el:
+                el.screenshot(path=str(out))
         b.close()
     return True
 
@@ -257,12 +502,13 @@ def main(argv):
     (DIST / f"resumo_whatsapp_{d}.txt").write_text(txt, encoding="utf-8")
     (DIST / f"wa_link_{d}.txt").write_text("https://wa.me/?text=" + urllib.parse.quote(txt), encoding="utf-8")
     hp = DIST / f"resumo_whatsapp_{d}.html"
-    hp.write_text(card_html(B), encoding="utf-8")
+    hp.write_text(report_html(B), encoding="utf-8")
     print(txt)
     print()
     if "--no-png" not in argv:
-        if render_png(hp, DIST / f"resumo_whatsapp_{d}.png"):
-            print(f"PNG: dist/resumo_whatsapp_{d}.png")
+        parts = [("#visao", DIST / f"resumo_whatsapp_{d}_1_visao.png")] + [(f"#m-{r['slug']}", DIST / f"resumo_whatsapp_{d}_{i + 2}_{r['slug']}.png") for i, r in enumerate(B["R"])]
+        if render_png(hp, DIST / f"resumo_whatsapp_{d}.png", parts):
+            print(f"PNG: dist/resumo_whatsapp_{d}.png (completo) + " + ", ".join(p.name for _, p in parts))
     print(f"Texto: dist/resumo_whatsapp_{d}.txt · link: dist/wa_link_{d}.txt")
     return 0
 
