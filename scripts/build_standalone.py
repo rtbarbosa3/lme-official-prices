@@ -15,7 +15,7 @@ def emb(name, fid):
 
 
 EMBEDS = {
-    "resumo.html": ["lme_official_prices.csv:lme-data"],
+    "resumo.html": ["lme_official_prices.csv:lme-data", "ptax.csv:ptax-data", "lme_stocks.csv:stocks-data", "lme_cotr.csv:cotr-data"],
     "index.html": ["lme_official_prices.csv:lme-data"],
     "simples.html": ["lme_official_prices.csv:lme-data"],
     "dolar.html": ["lme_official_prices.csv:lme-data", "ptax.csv:ptax-data", "rates.csv:rates-data"],
