@@ -161,7 +161,17 @@ mensal entre metal e câmbio, para todos os metais, e índice de 24 meses; curva
 5. **Calculadora "quanto custa esperar"** — comprar hoje × comprar a prazo × comprar hoje e carregar, em US$ e em R$
    (dólar travado por NDF teórico ou em aberto), para o volume e vencimento escolhidos.
 6. **Posicionamento (COTR)** — posição líquida semanal por categoria (fundos, comerciais, bancos/corretoras, outras
-   instituições financeiras), percentil histórico dos fundos e último relatório.
+   instituições financeiras), percentil histórico dos fundos e último relatório; seletor de janela (3 m a tudo);
+   bloco hedge × especulativo (risk reducing por categoria) e indicadores: pressão de hedge, índice de Working,
+   produtor × consumidor, hedge × estoque e lead-lag posição × preço.
+
+`exemplo_banding.html` é um **exemplo com dados simulados** de como ficaria uma seção de concentração por prompt
+(LME Futures Banding Report, relatório pago); não está na navegação e não usa dados reais.
+
+**Resumo curto para WhatsApp**: `python3 scripts/resumo_whatsapp.py [AAAA-MM-DD]` gera em `dist/` o texto pronto para colar
+(`resumo_whatsapp_<data>.txt`, com *negrito* do WhatsApp), um cartão-imagem 1080 px (`resumo_whatsapp_<data>.png`, via Playwright)
+e um link `wa.me` com o texto pré-preenchido (`wa_link_<data>.txt`). Cobre preços Cash/3M/Dez, PTAX e preço em reais,
+estoques e COTR dos fundos.
 
 Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html`, `dist/lme_dolar_standalone.html`, `dist/lme_analises_standalone.html` e `dist/lme_resumo_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
 o PNG usa a biblioteca html-to-image via CDN, então precisa de conexão).

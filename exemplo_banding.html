@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exemplo — concentração por prompt (Futures Banding) · dados simulados</title>
+<style>
+  :root{
+    color-scheme: light;
+    --surface-0:#f6f7f9; --surface-1:#ffffff; --border:#e3e5e8;
+    --text-primary:#191919; --text-secondary:#666666; --grid:#ececec;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+    --good:#0aac23; --critical:#dc3c3d; --good-bg:#e9f8ec; --critical-bg:#fdecec; --neutral-bg:#f1f2f4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --surface-0:#111111; --surface-1:#191919; --border:#2c2c2c;
+      --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#2a2a2a;
+      --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+      --good-bg:#0f2a14; --critical-bg:#331414; --neutral-bg:#222;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--surface-0);color:var(--text-primary);font:15px/1.55 -apple-system,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
+  nav{display:flex;gap:6px;padding:14px 28px 0;max-width:1000px;margin:0 auto}
+  nav a{text-decoration:none;color:var(--text-secondary);padding:8px 14px;border-radius:8px 8px 0 0;border:1px solid transparent;font-size:14px}
+  nav a.on{background:var(--surface-1);border-color:var(--border);border-bottom-color:var(--surface-1);color:var(--text-primary);font-weight:600}
+  main{max-width:1000px;margin:0 auto;padding:0 28px 48px}
+  header{padding:22px 0 6px}
+  h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--text-secondary);font-size:14px;margin-top:6px}
+  .ctl{display:flex;align-items:center;gap:10px;margin:14px 0 18px;font-size:14px;color:var(--text-secondary);flex-wrap:wrap}
+  .ctl select,.ctl input,.params input,.params select{font:inherit;font-size:14.5px;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:7px 10px}
+  .params{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px;font-size:13px;color:var(--text-secondary)}
+  .params label{display:flex;flex-direction:column;gap:4px}
+  .params input{width:120px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{font:inherit;font-size:13px;padding:6px 11px;border:0;background:var(--surface-1);color:var(--text-secondary);cursor:pointer}
+  .seg button.on{background:var(--text-primary);color:var(--surface-1)}
+  section{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:18px;position:relative}
+  h2{margin:0 0 6px;font-size:19px;font-weight:700}
+  h3{margin:14px 0 6px;font-size:14.5px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+  .lead{color:var(--text-secondary);margin:0 0 14px}
+  .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .num{background:var(--surface-0);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .num .l{font-size:12.5px;color:var(--text-secondary)} .num .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px} .num .s{font-size:12.5px;color:var(--text-secondary)}
+  .num .v.up{color:var(--critical)} .num .v.dn{color:var(--good)}
+  .pill{display:inline-block;font-weight:700;font-size:13px;letter-spacing:.04em;padding:5px 12px;border-radius:999px;background:var(--neutral-bg);color:var(--text-secondary)}
+  .pill.ct{background:var(--good-bg);color:var(--good)} .pill.bw{background:var(--critical-bg);color:var(--critical)}
+  .big{font-size:18px;line-height:1.4;margin:0 0 14px}
+  svg{display:block;width:100%;height:auto;font:12px -apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{color:var(--text-secondary);font-weight:500;font-size:12px}
+  th:first-child,td:first-child{text-align:left}
+  td.up{color:var(--critical)} td.dn{color:var(--good)} tr.hl td{font-weight:700;background:var(--surface-0)}
+  .tablewrap{overflow:auto;max-height:420px}
+  .muted{color:var(--text-secondary);font-size:13px}
+  .tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:5;font-variant-numeric:tabular-nums}
+  .rel{position:relative}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:800px){.two{grid-template-columns:1fr}}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-secondary);margin:4px 0 6px}
+  .legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  .note{background:var(--surface-0);border-left:3px solid var(--s1);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin:12px 0 0}
+  .faq details{border-top:1px solid var(--border);padding:10px 0}
+  .faq summary{cursor:pointer;font-weight:600}
+  .faq p{margin:8px 0 0;font-size:14.5px}
+  footer{max-width:1000px;margin:0 auto;padding:0 28px 30px;color:var(--text-secondary);font-size:12.5px}
+  .err{background:#fff4e5;border:1px solid #f2a600;color:#5a3a00;padding:10px 12px;border-radius:8px;margin:12px 0}
+  .xbtn{position:absolute;top:14px;right:16px;font:12px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;color:var(--text-secondary);background:var(--surface-0);border:1px solid var(--border);border-radius:6px;padding:4px 9px;cursor:pointer}
+  .xbtn:hover{color:var(--text-primary);border-color:var(--text-secondary)}
+  .xall{font:13px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;margin-left:auto}
+  .printfoot{display:none;font-size:11px;color:#555;margin-top:10px;border-top:1px solid #ddd;padding-top:6px}
+  @media print{
+    @page{size:A4;margin:0}
+    body{background:#fff;color:#000;font-size:12px}
+    nav,.ctl,.xbtn,.xall,#err,footer,.tip,.params{display:none !important}
+    main{max-width:none;padding:0}
+    section{border:0;padding:0 0 10px;margin:0 0 10px;page-break-inside:avoid;break-inside:avoid}
+    body.print-one section:not(.print-target){display:none !important}
+    body.print-one header{display:none}
+    .printfoot{display:block}
+    .tablewrap{max-height:none;overflow:visible}
+    svg{max-height:95mm}
+  }
+</style>
+<style>/* Tema StoneX — aplicado sobre o CSS base das três páginas (index, simples, dolar).
+   Cores extraídas da Apresentação Institucional StoneX (navy #040C17; azul #1383F4 → #0F63CC).
+   Paleta de gráficos derivada da marca e validada para contraste e daltonismo. */
+:root{
+  --sx-navy:#040c17; --sx-navy-2:#0b1a33; --sx-blue:#1383f4; --sx-blue-2:#0f63cc; --sx-blue-soft:#e7f0fd;
+  --surface-0:#f3f5f8; --surface-1:#ffffff; --border:#dfe4ec; --grid:#eceff3;
+  --text-primary:#0b1a33; --text-secondary:#5b6678;
+  --s1:#1383f4; --s2:#b8860b; --s3:#008f74; --s4:#5b4fcf; --s5:#c2185b;
+  --good:#0a9b3a; --critical:#d62828; --good-bg:#e6f5ea; --critical-bg:#fcebe9; --neutral-bg:#eef1f5;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    --surface-0:#070d1a; --surface-1:#0f1a2e; --border:#1f2c44; --grid:#1a2538;
+    --text-primary:#eef2f8; --text-secondary:#9aa7bd;
+    --s1:#3f9bff; --s2:#d9a520; --s3:#1fb493; --s4:#8b7cf0; --s5:#e04a86;
+    --good-bg:#0f2a17; --critical-bg:#331414; --neutral-bg:#182338;
+  }
+}
+body{font-family:"Segoe UI",-apple-system,"Helvetica Neue",Inter,Roboto,Arial,sans-serif}
+h1,h2,.kpi .v,.num .v,.big{font-family:"Segoe UI","Segoe UI Black",-apple-system,"Helvetica Neue",Arial,sans-serif}
+h1{font-weight:800;letter-spacing:-.015em}
+h2,.card h2{font-weight:700}
+
+/* barra da marca */
+.brandbar{background:linear-gradient(90deg,var(--sx-navy) 0%,var(--sx-navy-2) 60%,#0d2a5c 100%);color:#fff}
+.brandbar .in{max-width:1240px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:18px}
+.brandbar img{height:26px;width:auto;display:block}
+.brandbar .prod{font-size:14px;font-weight:600;letter-spacing:.02em;border-left:1px solid rgba(255,255,255,.35);padding-left:16px;line-height:1.2}
+.brandbar .prod small{display:block;font-weight:400;font-size:11.5px;opacity:.8;letter-spacing:.06em;text-transform:uppercase}
+.brandbar .right{margin-left:auto;font-size:12px;opacity:.85}
+.brandbar.narrow .in,footer.sx.narrow .in{max-width:1000px}
+
+/* abas */
+nav{border-bottom:1px solid var(--border);background:var(--surface-0)}
+nav a{border-radius:0;border:0;border-bottom:3px solid transparent;padding:12px 16px 10px;color:var(--text-secondary);font-weight:500}
+nav a.on{background:transparent;border-color:var(--sx-blue);color:var(--sx-navy);font-weight:700}
+nav a:hover{color:var(--sx-navy)}
+
+/* controles e botões */
+.seg button.on{background:var(--sx-blue);color:#fff}
+.xall{border-color:var(--sx-blue);color:var(--sx-blue);font-weight:600}
+.xall:hover{background:var(--sx-blue);color:#fff}
+.xbtn:hover{color:var(--sx-blue);border-color:var(--sx-blue)}
+.tag.ct,.pill.ct{color:var(--good)} .tag.bw,.pill.bw{color:var(--critical)}
+.kpi,.num,.card,section{box-shadow:0 1px 2px rgba(4,12,23,.04)}
+tr.hl td{background:var(--sx-blue-soft)}
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])) tr.hl td{background:#162a4d} }
+
+/* rodapé institucional */
+footer.sx{max-width:none !important;width:100%;background:var(--sx-navy);color:#c9d3e3;font-size:12px;padding:26px 28px 30px;margin-top:10px}
+footer.sx .in{max-width:1240px;margin:0 auto}
+footer.sx img{height:20px;width:auto;display:block;margin-bottom:12px;opacity:.95}
+footer.sx p{margin:0 0 8px;line-height:1.5}
+footer.sx details{margin-top:8px} footer.sx summary{cursor:pointer;color:#fff;font-weight:600}
+footer.sx details p{margin-top:8px;font-size:11.5px;opacity:.85;text-align:justify}
+footer.sx .copy{margin-top:12px;opacity:.7}
+
+/* exportação por caixa */
+.xwrap{position:absolute;top:12px;right:14px;display:flex;gap:6px;z-index:2}
+.xwrap .xbtn{position:static}
+.xnote{font-size:12px;color:var(--critical);margin-top:8px}
+.imghead{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:12px;color:var(--text-secondary)}
+.imghead img{height:16px;width:auto}
+.exporting .xwrap,.exporting .tip{display:none !important}
+section.exporting,.card.exporting{border-radius:0;box-shadow:none}
+section.exporting .printfoot,.card.exporting .printfoot{display:block}
+section.exporting .tablewrap,.card.exporting .tablewrap{max-height:none;overflow:visible}
+
+/* impressão / PDF */
+.printfoot img{height:12px;width:auto;vertical-align:middle;margin-right:8px}
+@media print{
+  body{padding:12mm 12mm 10mm}
+  .xwrap,.xnote,.imghead{display:none !important}
+  .brandbar{display:flex !important;background:#fff !important;color:#000;border-bottom:2px solid var(--sx-navy);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .brandbar .in{padding:0 0 8px;max-width:none;margin:0}
+  .brandbar img.white{display:none !important} .brandbar img.dark{display:block !important}
+  .brandbar .prod{color:#000;border-left-color:#999} .brandbar .right{color:#333}
+  footer.sx{display:none !important}
+  body.print-one .brandbar{display:flex !important}
+}
+.brandbar img.dark{display:none}
+</style>
+</head><body>
+<div style="background:var(--critical-bg);color:var(--critical);text-align:center;font-weight:700;padding:8px 12px;font-size:13.5px">EXEMPLO ILUSTRATIVO · dados simulados com gerador determinístico · o relatório real é vendido pela LME (Historical Data Service / LMElive)</div>
+
+<main>
+  <header>
+    <h1>Exemplo: concentração de posições por prompt (Futures Banding)</h1>
+    <div class="sub">Cobre · Futures Banding Report (M1, M2, M3) cruzado com o spread 3M − Cash · <b style="color:var(--critical)">DADOS SIMULADOS PARA ILUSTRAR O FORMATO — não são posições reais</b></div>
+  </header>
+
+  <section id="s1">
+    <h2>7. Concentração de posições por prompt</h2>
+    <p class="lead">O Futures Banding informa, por dia e por prompt (M1, M2, M3 = terceiras quartas-feiras seguintes), quantos participantes carregam posição comprada ou vendida em cada faixa de tamanho (% do open interest do prompt). Não diz quem é nem se é hedge; diz se o vencimento está em poucas mãos — o que antecede squeezes de prompt, backwardation no curto prazo e custo de rolagem para quem está do lado errado.</p>
+    <div class="nums" id="n1"></div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Compradas em M1 (faixas mais escuras = posições maiores)</span><span><i style="background:var(--critical)"></i>Vendidas em M1</span></div>
+    <div class="muted" style="margin-bottom:4px">Número de participantes com posição grande (≥ 5% do OI) no prompt M1, por faixa de tamanho — compradas acima do eixo, vendidas abaixo. Últimos 60 pregões.</div>
+    <div class="rel"><div id="c1"></div><div class="tip" id="c1t"></div></div>
+    <div class="two" style="margin-top:12px">
+      <div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Comprado</span><span><i style="background:var(--critical)"></i>Vendido</span></div>
+        <div class="muted" style="margin-bottom:4px">Concentração estimada em M1: % do OI em mãos grandes (participantes × ponto médio da faixa)</div>
+        <div class="rel"><div id="c2"></div><div class="tip" id="c2t"></div></div>
+      </div>
+      <div>
+        <div class="legend"><span><i style="background:var(--s2)"></i>Spread 3M − Cash (US$/t)</span><span><i style="background:var(--text-secondary)"></i>Zero: Cash = 3M</span></div>
+        <div class="muted" style="margin-bottom:4px">Spread do curto prazo nos mesmos dias (negativo = backwardation): a leitura cruzada que o relatório permite</div>
+        <div class="rel"><div id="c3"></div><div class="tip" id="c3t"></div></div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:14px">
+      <div><div class="muted" style="margin-bottom:4px">Relatório do dia, como a LME publica (nº de participantes por faixa)</div><div class="tablewrap"><table id="tb1"></table></div></div>
+      <div><div id="t1"></div></div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>O que dá para fazer com isso</h2>
+    <details open><summary>Alerta de concentração por prompt</summary><p>Regra simples, diária: sinalizar quando aparece uma posição ≥ 30% do OI em M1 ou M2, ou quando a soma das mãos grandes de um lado passa de 50% do OI. É o gatilho que precede a maioria dos apertos de prompt; a LME usa limiares parecidos (50/80/90% em warrants mais cash) para impor o <i>lending guidance</i>.</p></details>
+    <details open><summary>Cruzar com spread e estoque</summary><p>Concentração comprada subindo em M1 + spread Cash-3M indo a backwardation + warrants cancelados subindo = aperto físico em formação. Concentração vendida alta com contango largo = estoque financiado sendo rolado. As séries de spread e estoque já estão na base; faltaria só o banding.</p></details>
+    <details open><summary>Custo de rolagem para o hedge</summary><p>Para o produtor com hedge vendido no prompt concentrado, a backwardation induzida pela posição dominante é custo de rolagem; para o consumidor comprado, é oportunidade de rolar para trás com ganho. O relatório permite antecipar isso com dois dias de atraso, antes de o spread refletir por completo.</p></details>
+    <details open><summary>Contexto para o COTR</summary><p>O COTR diz que os fundos estão comprados 73 mil lotes; o banding diz se essa compra está diluída em muitas mãos ao longo da curva ou concentrada em um prompt — cenários com risco de liquidação muito diferentes.</p></details>
+  </section>
+</main>
+<script>
+(()=>{
+  const $=s=>document.querySelector(s);
+  const fmt=(v,d=2)=>v==null||isNaN(v)?'–':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const fmtS=(v,d=2)=>v==null||isNaN(v)?'–':(v>0?'+':'')+fmt(v,d);
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const fmtD=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+  const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const monthLab=d=>{const [y,m]=d.split('-');return `${MES[+m-1]}/${y.slice(2)}`};
+  const num=(l,v,s,cls='')=>`<div class="num"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="s">${s||''}</div></div>`;
+  const pctl=(arr,v)=>arr.length?arr.filter(x=>x<=v).length/arr.length*100:null;
+
+  function lineChart(elId,tipId,{series,labels,yFmt=v=>fmt(v,0),h=260,bands=[],zero=false,tipFn,xEvery,hlines=[],spans=[]}){
+    const el=$('#'+elId); const W=Math.max(el.clientWidth||800,500), H=h, l=62, r=series.some(s=>s.name)?14+Math.max(...series.map(s=>(s.name||'').length))*6.6:24, t=16, b=36; const n=labels.length;
+    const ys=series.flatMap(s=>s.data.filter(v=>v!=null)); bands.forEach(bd=>ys.push(bd.y0,bd.y1)); hlines.forEach(hl=>ys.push(hl.y)); if(zero) ys.push(0);
+    let y0=Math.min(...ys), y1=Math.max(...ys); if(!isFinite(y0)){y0=0;y1=1} const pad=(y1-y0)*0.08||1; y0-=pad; y1+=pad;
+    const x=i=>l+i*(W-l-r)/(n-1||1), y=v=>t+(y1-v)/(y1-y0)*(H-t-b);
+    const span=y1-y0, raw=span/5, mag=Math.pow(10,Math.floor(Math.log10(raw))), step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw);
+    let g=''; spans.forEach(sp=>{g+=`<rect x="${x(sp.i0)}" y="${t}" width="${Math.max(1.5,x(sp.i1)-x(sp.i0))}" height="${H-t-b}" fill="${sp.color||css('--critical')}" opacity=".13"/>`});
+    bands.forEach(bd=>{g+=`<rect x="${l}" y="${y(bd.y1)}" width="${W-l-r}" height="${Math.max(0,y(bd.y0)-y(bd.y1))}" fill="${css('--text-secondary')}" opacity=".1"/>`});
+    for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step) g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--grid')}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" fill="${css('--text-secondary')}">${yFmt(v)}</text>`;
+    if(zero&&y0<0&&y1>0) g+=`<line x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--text-secondary')}" stroke-dasharray="3 3"/>`;
+    hlines.forEach(hl=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y(hl.y)}" y2="${y(hl.y)}" stroke="${hl.color||css('--text-secondary')}" stroke-width="1.5" stroke-dasharray="6 4"/>`;if(hl.label)g+=`<text x="${l+6}" y="${y(hl.y)-4}" fill="${hl.color||css('--text-secondary')}" font-size="11">${hl.label}</text>`});
+    const every=xEvery||Math.max(1,Math.ceil(n/8)); labels.forEach((lb,i)=>{if((i%every===0&&n-1-i>=every/2)||i===n-1) g+=`<text x="${x(i)}" y="${H-b+18}" text-anchor="middle" fill="${css('--text-secondary')}">${lb}</text>`});
+    const ends=[];
+    series.forEach(s=>{const pts=s.data.map((v,i)=>v==null?null:[x(i),y(v)]);let d='',pen=false;pts.forEach(p=>{if(!p){pen=false;return}d+=(pen?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);pen=true});g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2}" stroke-linejoin="round" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`;if(n<=14)pts.forEach(p=>{if(p)g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${s.color}" stroke="${css('--surface-1')}" stroke-width="2"/>`});const lp=[...pts].reverse().find(Boolean);if(lp&&s.name)ends.push({x:lp[0],y:lp[1],l:s.name,c:s.color});});
+    ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<13)ends[i].y=ends[i-1].y+13;ends.forEach(e=>{g+=`<text x="${e.x+7}" y="${e.y+4}" fill="${e.c}" font-weight="700" font-size="11.5">${e.l}</text>`});
+    g+=`<line id="${elId}-x" x1="0" x2="0" y1="${t}" y2="${H-b}" stroke="${css('--text-secondary')}" stroke-dasharray="2 3" style="display:none"/><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" fill="transparent"/>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${g}</svg>`;
+    if(!tipId) return; const svg=el.querySelector('svg'), tip=$('#'+tipId), xl=$('#'+elId+'-x');
+    svg.onmousemove=ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX-rc.left)*W/rc.width;let i=Math.round((px-l)/((W-l-r)/(n-1||1)));i=Math.max(0,Math.min(n-1,i));xl.setAttribute('x1',x(i));xl.setAttribute('x2',x(i));xl.style.display='';tip.innerHTML=tipFn?tipFn(i):`<b>${labels[i]}</b>`+series.map(s=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${s.color};vertical-align:middle;margin-right:5px"></i>${s.name||''}</span><span>${yFmt(s.data[i])}</span></div>`).join('');tip.style.display='block';const ex=ev.clientX-el.getBoundingClientRect().left;tip.style.left=(ex+14+tip.offsetWidth>el.clientWidth?ex-tip.offsetWidth-10:ex+14)+'px';tip.style.top=(ev.clientY-el.getBoundingClientRect().top-10)+'px';};
+    svg.onmouseleave=()=>{tip.style.display='none';xl.style.display='none'};
+  }
+
+  // ---------- dados simulados (gerador determinístico) ----------
+  let seed=20261211; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+  const days=[]; let d=new Date('2026-09-17T00:00:00Z'); while(days.length<60){ if(d.getUTCDay()>0&&d.getUTCDay()<6) days.push(d.toISOString().slice(0,10)); d.setUTCDate(d.getUTCDate()+1); }
+  const BANDS=['05 - <10%','10 - <20%','20 - <30%','30 - <40%','40% >']; const MID=[7.5,15,25,35,45];
+  const data=days.map((dt,i)=>{ const t=i/59; const squeeze=Math.max(0,(i-38)/21); // concentração comprada se forma nas últimas 3 semanas
+    const big=squeeze>0.55; const L=[Math.round((big?1:2)+rnd()*(big?1:2)), Math.round((big?0:1)+rnd()*1.2), squeeze>0.15?1:0, squeeze>0.55?1:0, squeeze>0.9?1:0];
+    if(L[4]) L[3]=0; if(L[3]) L[2]=0;
+    const S=[Math.round(2+rnd()*2.5), Math.round(rnd()*1.6), rnd()<0.15?1:0, 0, 0];
+    const M2L=[Math.round(1+rnd()*2),Math.round(rnd()*1.5),0,0,0], M2S=[Math.round(1+rnd()*2),Math.round(rnd()*1.2),0,0,0];
+    const M3L=[Math.round(rnd()*2),Math.round(rnd()*1.1),0,0,0], M3S=[Math.round(1+rnd()*1.5),Math.round(rnd()),0,0,0];
+    const spread=18-6*Math.sin(i/6)-rnd()*8-squeeze*70; // 3M − Cash: contango ~+18 → backwardation −45
+    return {d:dt,L,S,M2L,M2S,M3L,M3S,spread}; });
+  const conc=(arr)=>arr.reduce((a,n,i)=>a+n*MID[i],0); const cnt=arr=>arr.reduce((a,b)=>a+b,0);
+  const last=data.at(-1); const topBand=arr=>{for(let i=4;i>=0;i--) if(arr[i]) return i; return -1};
+  const concL=data.map(x=>conc(x.L)), concS=data.map(x=>conc(x.S)); const sortedCL=[...concL].sort((a,b)=>a-b);
+  $('#n1').innerHTML=num(`Maior posição comprada em M1 (${fmtD(last.d)})`,BANDS[topBand(last.L)],`${last.L[topBand(last.L)]} participante · prompt ${fmtD('2026-12-16')}`,'up')
+    +num('Mãos grandes em M1 (≥ 5% do OI)',`${cnt(last.L)} × ${cnt(last.S)}`,'compradas × vendidas · M2: '+cnt(last.M2L)+' × '+cnt(last.M2S)+' · M3: '+cnt(last.M3L)+' × '+cnt(last.M3S))
+    +num('Concentração comprada em M1',`${fmt(concL.at(-1),0)}% do OI`,`em ${cnt(last.L)} mãos · P${fmt(pctl(sortedCL,concL.at(-1)),0)} em 60 pregões · vendida ${fmt(concS.at(-1),0)}%`,'up')
+    +num('Spread 3M − Cash',`${fmtS(last.spread,0)} US$/t`,`${last.spread<0?'backwardation':'contango'} · 20 pregões atrás: ${fmtS(data.at(-21).spread,0)}`,last.spread<0?'up':'');
+  // ---------- gráfico de barras empilhadas (compradas acima, vendidas abaixo) ----------
+  (function bars(){ const el=$('#c1'); const W=Math.max(el.clientWidth||800,500), H=300, l=48, r=14, t=16, b=36; const n=data.length; const maxN=Math.max(...data.map(x=>Math.max(cnt(x.L),cnt(x.S))))+1;
+    const bw=(W-l-r)/n, x=i=>l+bw*i, y0=t+(H-t-b)/2, sc=(H-t-b)/2/maxN;
+    const shadeL=['#bcd7f8','#7fb4f0','#3f8fe8','#1565c0','#0b3d91'], shadeS=['#f6c6c6','#ee8f8f','#e35d5d','#c62828','#7f0000'];
+    let g=''; for(let k=1;k<=maxN;k+=2){ g+=`<line x1="${l}" x2="${W-r}" y1="${y0-k*sc}" y2="${y0-k*sc}" stroke="${css('--grid')}"/><text x="${l-8}" y="${y0-k*sc+4}" text-anchor="end" fill="${css('--text-secondary')}">${k}</text><line x1="${l}" x2="${W-r}" y1="${y0+k*sc}" y2="${y0+k*sc}" stroke="${css('--grid')}"/><text x="${l-8}" y="${y0+k*sc+4}" text-anchor="end" fill="${css('--text-secondary')}">${k}</text>`; }
+    g+=`<line x1="${l}" x2="${W-r}" y1="${y0}" y2="${y0}" stroke="${css('--text-secondary')}"/>`;
+    data.forEach((rw,i)=>{ let acc=0; rw.L.forEach((c,k)=>{ if(!c) return; g+=`<rect x="${x(i)+1}" y="${y0-(acc+c)*sc}" width="${bw-2}" height="${c*sc}" fill="${shadeL[k]}"/>`; acc+=c; }); acc=0; rw.S.forEach((c,k)=>{ if(!c) return; g+=`<rect x="${x(i)+1}" y="${y0+acc*sc}" width="${bw-2}" height="${c*sc}" fill="${shadeS[k]}"/>`; acc+=c; });
+      if(i%10===0||i===n-1) g+=`<text x="${x(i)+bw/2}" y="${H-b+18}" text-anchor="middle" fill="${css('--text-secondary')}">${rw.d.slice(8,10)}/${rw.d.slice(5,7)}</text>`; });
+    g+=`<text x="${l+6}" y="${t+12}" fill="${css('--s1')}" font-weight="700" font-size="11.5">compradas</text><text x="${l+6}" y="${H-b-4}" fill="${css('--critical')}" font-weight="700" font-size="11.5">vendidas</text>`;
+    g+=`<line id="c1-x" x1="0" x2="0" y1="${t}" y2="${H-b}" stroke="${css('--text-secondary')}" stroke-dasharray="2 3" style="display:none"/><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" fill="transparent"/>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${g}</svg>`;
+    const svg=el.querySelector('svg'), tip=$('#c1t'), xl=$('#c1-x');
+    svg.onmousemove=ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX-rc.left)*W/rc.width;let i=Math.floor((px-l)/bw);i=Math.max(0,Math.min(n-1,i));xl.setAttribute('x1',x(i)+bw/2);xl.setAttribute('x2',x(i)+bw/2);xl.style.display='';const row=(lab,arr)=>`<div style="display:flex;justify-content:space-between;gap:14px"><span>${lab}</span><span>${BANDS.map((bnd,k)=>arr[k]?`${arr[k]}×${bnd.replace(' - ','–')}`:'').filter(Boolean).join(' · ')||'–'}</span></div>`;tip.innerHTML=`<b>${fmtD(data[i].d)}</b>`+row('compradas',data[i].L)+row('vendidas',data[i].S)+`<div class="muted">spread ${fmtS(data[i].spread,0)} US$/t</div>`;tip.style.display='block';const ex=ev.clientX-el.getBoundingClientRect().left;tip.style.left=(ex+14+tip.offsetWidth>el.clientWidth?ex-tip.offsetWidth-10:ex+14)+'px';tip.style.top=(ev.clientY-el.getBoundingClientRect().top-10)+'px';};
+    svg.onmouseleave=()=>{tip.style.display='none';xl.style.display='none'};
+  })();
+  const lab=data.map(x=>`${x.d.slice(8,10)}/${x.d.slice(5,7)}`);
+  lineChart('c2','c2t',{series:[{name:'comprado',data:concL,color:css('--s1'),w:2.2},{name:'vendido',data:concS,color:css('--critical'),w:2}],labels:lab,yFmt:v=>fmt(Math.abs(v)<1e-9?0:v,0)+'%',h:210,zero:true,hlines:[{y:50,label:'50% do OI',color:css('--text-secondary')}],xEvery:10,tipFn:i=>`<b>${fmtD(data[i].d)}</b><br>comprado ${fmt(concL[i],0)}% · vendido ${fmt(concS[i],0)}% do OI`});
+  lineChart('c3','c3t',{series:[{name:'3M − Cash',data:data.map(x=>x.spread),color:css('--s2'),w:2.2}],labels:lab,yFmt:v=>fmtS(v,0),h:210,zero:true,xEvery:10,tipFn:i=>`<b>${fmtD(data[i].d)}</b><br>spread ${fmtS(data[i].spread,0)} US$/t · concentração comprada M1 ${fmt(concL[i],0)}%`});
+  $('#tb1').innerHTML=`<tr><th>Faixa (% do OI)</th><th>M1 compr.</th><th>M1 vend.</th><th>M2 compr.</th><th>M2 vend.</th><th>M3 compr.</th><th>M3 vend.</th></tr>`+BANDS.map((bnd,k)=>`<tr class="${k>=3&&(last.L[k]||last.S[k])?'hl':''}"><td>${bnd}</td><td>${last.L[k]||''}</td><td>${last.S[k]||''}</td><td>${last.M2L[k]||''}</td><td>${last.M2S[k]||''}</td><td>${last.M3L[k]||''}</td><td>${last.M3S[k]||''}</td></tr>`).join('')+`<tr><td colspan="7" class="muted" style="text-align:left;white-space:normal">Cobre (CA), ${fmtD(last.d)}, posições de 2 pregões antes. M1 = ${fmtD('2026-12-16')}, M2 = ${fmtD('2027-01-20')}, M3 = ${fmtD('2027-02-17')}. Valores simulados.</td></tr>`;
+  const first30=Math.round(data.findIndex(x=>x.L[3]||x.L[4])); 
+  $('#t1').innerHTML=`<p class="big" style="font-size:16px">Uma posição comprada de ${BANDS[topBand(last.L)]} do OI em M1, com o spread 3M − Cash passando de contango a backwardation de ${fmt(-last.spread,0)} US$/t: padrão de aperto no prompt de dezembro.</p>
+    <p class="muted"><b>Formação.</b> A faixa ≥ 30% apareceu em ${fmtD(data[first30].d)}, ${data.length-1-first30} pregões atrás; desde então a concentração comprada em M1 foi de ${fmt(concL[first30-1],0)}% para ${fmt(concL.at(-1),0)}% do OI enquanto o número de mãos grandes compradas ${cnt(last.L)>cnt(data[first30-1].L)?'subiu':'caiu'} de ${cnt(data[first30-1].L)} para ${cnt(last.L)} — mais metal em menos mãos.</p>
+    <p class="muted"><b>Lado vendido.</b> ${cnt(last.S)} participantes com posição vendida ≥ 5% (${fmt(concS.at(-1),0)}% do OI), nenhum acima de 20%: quem está vendido em M1 é diluído e, para rolar para janeiro, paga a backwardation.</p>
+    <p class="muted"><b>M2 e M3.</b> Sem posição acima de 20% nos prompts seguintes: o aperto é específico de dezembro, o que favorece rolar hedges comprados de M1 para M2 e desaconselha deixar vendas a descoberto vencerem em M1.</p>
+    <p class="muted">Fonte: LME Futures Banding Report (simulado) e LME Official Prices. Elaboração: StoneX.</p>`;
+})();
+</script>
+
+</body></html>
