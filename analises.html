@@ -206,6 +206,33 @@
     <div class="rel"><div id="c10d"></div><div class="tip" id="c10dt"></div></div>
     <div style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Último relatório: hedge × especulativo</div><div class="tablewrap"><table id="tb10b"></table></div></div>
     <div id="t10b" style="margin-top:14px"></div>
+    <h3 style="margin-top:22px">Indicadores de hedge e especulação</h3>
+    <p class="lead">Medidas clássicas de estrutura do mercado futuro, calculadas com o hedge (<i>risk reducing</i>) e a especulação de todas as categorias: quanto o hedge é unilateral, se a especulação excede o necessário para absorvê-lo, quem domina o hedge (produtor ou consumidor), quanto do estoque LME está coberto e se a posição antecipa ou segue o preço.</p>
+    <div class="nums" id="n10c"></div>
+    <div class="two">
+      <div>
+        <div class="legend"><span><i style="background:var(--s4)"></i>Índice de Working (T)</span><span><i style="background:var(--text-secondary)"></i>T = 1: especulação apenas absorve o hedge</span></div>
+        <div class="rel"><div id="c10e"></div><div class="tip" id="c10et"></div></div>
+      </div>
+      <div>
+        <div class="legend"><span><i style="background:var(--s3)"></i>Pressão de hedge (HP)</span><span><i style="background:var(--text-secondary)"></i>0: equilíbrio · +: vendedores · −: compradores</span></div>
+        <div class="rel"><div id="c10f"></div><div class="tip" id="c10ft"></div></div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Hedge comprado (consumidor)</span><span><i style="background:var(--critical)"></i>Hedge vendido (produtor/estoque)</span></div>
+        <div class="muted" style="margin-bottom:4px">Hedge dos comerciais por lado, lotes</div>
+        <div class="rel"><div id="c10g"></div><div class="tip" id="c10gt"></div></div>
+      </div>
+      <div>
+        <div class="legend"><span><i style="background:var(--critical)"></i>Hedge vendido dos comerciais</span><span><i style="background:var(--s3)"></i>Estoque LME</span></div>
+        <div class="muted" style="margin-bottom:4px">Hedge vendido × estoque em armazéns LME, em percentil do histórico desde dez/2021 (escalas comparáveis)</div>
+        <div class="rel"><div id="c10h"></div><div class="tip" id="c10ht"></div></div>
+      </div>
+    </div>
+    <div style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Quem lidera: correlação entre a variação semanal da posição especulativa líquida e a variação do preço 3M deslocada em k semanas (k &lt; 0: preço antes da posição; k &gt; 0: preço depois). Histórico completo.</div><div class="tablewrap"><table id="tb10c"></table></div></div>
+    <div id="t10c" style="margin-top:14px"></div>
   </section>
 
   <section class="faq">
@@ -214,6 +241,7 @@
     <details><summary>Parâmetros do carry teórico</summary><p>Financiamento: SOFR do dia (Federal Reserve Bank of New York) mais spread editável, representando o custo de captação em dólar da empresa. Armazenagem: aluguel diário dos armazéns LME, com teto publicado entre US$ 0,55 e 0,60 por tonelada por dia para os metais básicos. Seguro e handling: percentual anual sobre o valor da carga. Todos os parâmetros são editáveis na seção 1.</p></details>
     <details><summary>Percentil</summary><p>Posição do valor atual na distribuição do período de referência: percentil 90 indica valor superior a 90% das observações. Para o spread, percentil baixo indica backwardation incomum; para o estoque, nível historicamente baixo.</p></details>
     <details><summary>Hedge (risk reducing) × especulativo no COTR</summary><p>Na MiFID II, uma posição é <i>risk reducing</i> quando reduz, de forma objetivamente mensurável, riscos diretamente ligados à atividade comercial do participante (produção, consumo, estoque, contratos físicos). O relatório da LME informa, por categoria, quanto do comprado e do vendido é risk reducing; o restante (<i>other</i>) é tratado aqui como especulativo. A classificação é declarada pelo próprio participante, e a LME publica o modelo com cinco categorias, das quais a quinta (operadores do mercado europeu de carbono) não se aplica aos metais.</p></details>
+    <details><summary>Pressão de hedge, índice de Working e lead-lag</summary><p><b>Pressão de hedge (HP)</b> = (hedge vendido − hedge comprado) ÷ (hedge vendido + hedge comprado), de −1 a +1, com o hedge de todas as categorias. Mede o quanto o hedge é unilateral: positivo, predominam vendedores (produtores, estoques); negativo, compradores (consumidores). Pela teoria da backwardation normal, HP elevada exige prêmio de risco de quem carrega o outro lado. <b>Índice de Working (T)</b> = 1 + especulação do lado excedente ÷ hedge total: se o hedge é líquido vendido, usa a especulação vendida; se é líquido comprado, a comprada. T = 1,00 significa especulação exatamente suficiente para absorver o líquido do hedge; T = 1,30, 30% de especulação além disso. <b>Lead-lag</b>: correlação entre a variação semanal da posição especulativa líquida (todas as categorias, excluindo hedge) e a variação do preço 3M deslocada em k semanas; k negativo relaciona a posição com o preço de semanas anteriores (posição segue o preço), k positivo com o preço de semanas seguintes (posição antecipa o preço).</p></details>
     <details><summary>Categorias do COTR</summary><p>Classificação MiFID II adotada pela LME: <i>investment firms or credit institutions</i> (bancos e corretoras), <i>investment funds</i> (fundos de investimento), <i>other financial institutions</i> (seguradoras, fundos de pensão e similares) e <i>commercial undertakings</i> (produtores, consumidores e tradings). As posições incluem o equivalente delta das opções; os totais comprados e vendidos podem não coincidir.</p></details>
   </section>
 </main>
@@ -469,7 +497,7 @@
   // ======================= 10. COTR =======================
   function sec10(){
     const name=PT[metal]||metal; const C=COTR[metal];
-    if(!C){ $('#n10').innerHTML=`<div class="muted">A LME publica COTR para alumínio, cobre, zinco, níquel, chumbo e estanho — não há relatório para ${name}.</div>`; ['c10a','c10b','c10c','c10d','n10b','tb10','tb10b','t10','t10b'].forEach(id=>$('#'+id).innerHTML=''); return; }
+    if(!C){ $('#n10').innerHTML=`<div class="muted">A LME publica COTR para alumínio, cobre, zinco, níquel, chumbo e estanho — não há relatório para ${name}.</div>`; ['c10a','c10b','c10c','c10d','c10e','c10f','c10g','c10h','n10b','n10c','tb10','tb10b','tb10c','t10','t10b','t10c'].forEach(id=>$('#'+id).innerHTML=''); return; }
     const cdAll=Object.keys(C).sort(); const net=(d,c)=>C[d][c]?C[d][c].L-C[d][c].S:null;
     const cut=(()=>{if(st.cotrWin>=9999)return '';const x=new Date(cdAll.at(-1)+'T00:00:00Z');x.setUTCMonth(x.getUTCMonth()-st.cotrWin);return x.toISOString().slice(0,10)})();
     const cd=cdAll.filter(d=>d>=cut); const dayLab=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}`};
@@ -514,6 +542,41 @@
       <p class="muted"><b>Comerciais.</b> ${fmt(hs(last,'com'),0)}% do bruto é hedge (${fmt(cm.RL,0)} comprados × ${fmt(cm.RS,0)} vendidos), líquido ${fmtS(hn(last,'com'),0)} lotes — ${hn(last,'com')<0?'proteção de estoque e produção, o padrão do produtor':'proteção de compras futuras, o padrão do consumidor'}. A parcela não classificada como hedge (${fmtS(sp(last,'com'),0)} lotes líquidos) é posição direcional ou de trading, sem classificação de hedge${comSpecShare>50?', e hoje pesa mais que o hedge no líquido dos comerciais':''}.</p>
       <p class="muted"><b>Onde está a especulação.</b> ${(()=>{const o=KEYS.map(c=>[c,sp(last,c)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));return `${CAT[o[0][0]][0]} (${fmtS(o[0][1],0)} lotes) e ${CAT[o[1][0]][0].toLowerCase()} (${fmtS(o[1][1],0)})`})()} concentram a posição especulativa líquida. Bancos e corretoras carregam ${fmt(hs(last,'if'),0)}% do bruto como hedge; o restante é posição própria ou de clientes sem classificação de hedge.</p>
       <p class="muted"><b>Leitura do nível.</b> Especulativo líquido total no percentil ${fmt(pSp,0)} desde dez/2021${pSp>=85?': posição comprada esticada, com margem maior para liquidação do que para novas compras.':pSp<=15?': no piso do histórico — especuladores pouco expostos ao lado comprado, com espaço para recompra em caso de reversão.':': dentro da faixa histórica usual.'}</p>`;
+    // ---- indicadores: pressão de hedge, Working, produtor × consumidor, cobertura, lead-lag ----
+    const agg=d=>KEYS.reduce((a,c)=>{const x=C[d][c];if(x){a.HL+=x.RL;a.HS+=x.RS;a.SL+=x.L-x.RL;a.SS+=x.S-x.RS}return a},{HL:0,HS:0,SL:0,SS:0});
+    const HPf=d=>{const a=agg(d);return a.HL+a.HS>0?(a.HS-a.HL)/(a.HS+a.HL):null};
+    const Tf=d=>{const a=agg(d);return a.HL+a.HS>0?1+(a.HS>=a.HL?a.SS:a.SL)/(a.HL+a.HS):null};
+    const hpAll=cdAll.map(HPf), tAll=cdAll.map(Tf); const sHp=hpAll.filter(v=>v!=null).sort((a,b)=>a-b), sT=tAll.filter(v=>v!=null).sort((a,b)=>a-b);
+    const hp=HPf(last), tw=Tf(last), pHp=pctl(sHp,hp), pT=pctl(sT,tw);
+    const ratio=cm.RS>0?cm.RL/cm.RS:null; const ratAll=cdAll.map(d=>C[d].com&&C[d].com.RS>0?C[d].com.RL/C[d].com.RS:null).filter(v=>v!=null).sort((a,b)=>a-b);
+    const K=STK[metal]||{}; const kds=Object.keys(K).sort(); const stkOn=d=>{const dd=kds.filter(x=>x<=d).at(-1);return dd?K[dd]:null};
+    const stkAll=cdAll.map(stkOn), hsKt=cdAll.map(d=>C[d].com?C[d].com.RS*lotT/1000:null); const stkLast=stkOn(last);
+    const cov=stkLast?cm.RS*lotT/stkLast*100:null; const sHsKt=hsKt.filter(v=>v!=null).sort((a,b)=>a-b), sStk=stkAll.filter(v=>v!=null).sort((a,b)=>a-b);
+    const sp3=spreadSeries(metal); const spOn=d=>{const x=sp3.filter(r=>r.d<=d).at(-1);return x?x.s:null};
+    const prs=cdAll.map((d,i)=>[hsKt[i],spOn(d)]).filter(x=>x[0]!=null&&x[1]!=null); const cHS=prs.length>10?corr(prs.map(x=>x[0]),prs.map(x=>x[1])):null;
+    $('#n10c').innerHTML=num(`Pressão de hedge (${fmtD(last)})`,`${fmtS(hp,2)}`,`${hp>0?'predominam vendedores (produtor/estoque)':'predominam compradores (consumidor)'} · P${fmt(pHp,0)} desde 2021`)
+      +num('Índice de Working (T)',`${fmt(tw,2)}`,`${fmt((tw-1)*100,0)}% de especulação além do necessário · P${fmt(pT,0)} desde 2021`)
+      +num('Comerciais: hedge comprado ÷ vendido',ratio!=null?fmt(ratio,2):'–',`${fmt(cm.RL,0)} ÷ ${fmt(cm.RS,0)} lotes · ${ratio!=null?'P'+fmt(pctl(ratAll,ratio),0)+' desde 2021':''}`)
+      +num('Comerciais: hedge vendido',`${fmt(cm.RS*lotT/1000,0)} kt`,`P${fmt(pctl(sHsKt,cm.RS*lotT/1000),0)} desde 2021${stkLast?` · estoque LME ${fmt(stkLast/1000,0)} kt (P${fmt(pctl(sStk,stkLast),0)}) · ${fmt(cov/100,1)}× o estoque`:' · sem série de estoque'}`);
+    const tipLine=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:14px"><span>${l}</span><span>${v}</span></div>`;
+    const idx=cdAll.length-cd.length;
+    lineChart('c10e','c10et',{series:[{name:'T',data:tAll.slice(idx),color:css('--s4'),w:2.2}],labels:lab,yFmt:v=>fmt(v,2),h:190,hlines:[{y:1,label:'T = 1',color:css('--text-secondary')}],xEvery:Math.ceil(cd.length/8),tipFn:i=>{const a=agg(cd[i]);return `<b>${fmtD(cd[i])}</b>`+tipLine('Working T',fmt(tAll[idx+i],2))+tipLine('hedge C / V',`${fmt(a.HL,0)} / ${fmt(a.HS,0)}`)+tipLine('espec. C / V',`${fmt(a.SL,0)} / ${fmt(a.SS,0)}`)}});
+    lineChart('c10f','c10ft',{series:[{name:'HP',data:hpAll.slice(idx),color:css('--s3'),w:2.2}],labels:lab,yFmt:v=>fmt(Math.abs(v)<1e-9?0:v,2),h:190,zero:true,xEvery:Math.ceil(cd.length/8),tipFn:i=>{const a=agg(cd[i]);return `<b>${fmtD(cd[i])}</b>`+tipLine('pressão de hedge',fmtS(hpAll[idx+i],2))+tipLine('hedge vendido',fmt(a.HS,0))+tipLine('hedge comprado',fmt(a.HL,0))}});
+    lineChart('c10g','c10gt',{series:[{name:'comprado',data:cd.map(d=>C[d].com?C[d].com.RL:null),color:css('--s1'),w:2},{name:'vendido',data:cd.map(d=>C[d].com?C[d].com.RS:null),color:css('--critical'),w:2}],labels:lab,yFmt:v=>fmt(v/1000,0)+'k',h:200,xEvery:Math.ceil(cd.length/8),tipFn:i=>{const x=C[cd[i]].com;return `<b>${fmtD(cd[i])}</b>`+tipLine('hedge comprado',fmt(x.RL,0))+tipLine('hedge vendido',fmt(x.RS,0))+tipLine('comprado ÷ vendido',x.RS?fmt(x.RL/x.RS,2):'–')}});
+    if(kds.length) lineChart('c10h','c10ht',{series:[{name:'hedge vendido',data:hsKt.slice(idx).map(v=>v!=null?pctl(sHsKt,v):null),color:css('--critical'),w:2},{name:'estoque LME',data:stkAll.slice(idx).map(v=>v!=null?pctl(sStk,v):null),color:css('--s3'),w:2}],labels:lab,yFmt:v=>'P'+fmt(Math.abs(v)<1e-9?0:v,0),h:200,hlines:[{y:50,color:css('--text-secondary')}],xEvery:Math.ceil(cd.length/8),tipFn:i=>{const sv=stkAll[idx+i];return `<b>${fmtD(cd[i])}</b>`+tipLine('hedge vendido',fmt(hsKt[idx+i],0)+' kt (P'+fmt(pctl(sHsKt,hsKt[idx+i]),0)+')')+tipLine('estoque LME',sv!=null?fmt(sv/1000,0)+' kt (P'+fmt(pctl(sStk,sv),0)+')':'–')+tipLine('hedge ÷ estoque',sv?fmt(hsKt[idx+i]*1000/sv,1)+'×':'–')+tipLine('spread 3M − Cash',spOn(cd[i])!=null?fmtS(spOn(cd[i]),1):'–')}});
+    else $('#c10h').innerHTML='<div class="muted">Sem série de estoques para este metal.</div>';
+    // lead-lag
+    const dSp=spAll.slice(1).map((v,i)=>v-spAll[i]), dP=p3All.slice(1).map((v,i)=>v!=null&&p3All[i]!=null?v-p3All[i]:null);
+    const lags=[-4,-3,-2,-1,0,1,2,3,4]; const ll=lags.map(k=>{const xs=[],ys=[];for(let i=0;i<dSp.length;i++){const j=i+k;if(j<0||j>=dP.length||dP[j]==null)continue;xs.push(dSp[i]);ys.push(dP[j])}return corr(xs,ys)});
+    const best=ll.reduce((b,v,i)=>v!=null&&(b<0||Math.abs(v)>Math.abs(ll[b]))?i:b,-1);
+    $('#tb10c').innerHTML=`<tr><th>k (semanas)</th>${lags.map(k=>`<th>${k>0?'+'+k:k}</th>`).join('')}</tr><tr>${['<td>Correlação</td>',...ll.map((v,i)=>`<td style="${i===best?'font-weight:700;background:var(--surface-0)':''}">${v==null?'–':fmt(v,2)}</td>`)].join('')}</tr>`;
+    const lead=best>=0?lags[best]:0, cLead=best>=0?ll[best]:null, c0=ll[4];
+    $('#t10c').innerHTML=`<p class="big" style="font-size:16px">${hp>0.3?'Hedge fortemente vendedor':hp<-0.3?'Hedge fortemente comprador':'Hedge relativamente equilibrado'} (HP ${fmtS(hp,2)}) com ${fmt((tw-1)*100,0)}% de especulação excedente (T ${fmt(tw,2)}, percentil ${fmt(pT,0)}).</p>
+      <p class="muted"><b>Pressão de hedge e prêmio.</b> ${hp>0?`Os hedgers estão líquidos vendidos: para absorver ${fmt(agg(last).HS-agg(last).HL,0)} lotes, os especuladores precisam ficar comprados, o que pela teoria da backwardation normal exige prêmio de risco a favor de quem carrega a posição comprada.`:`Os hedgers estão líquidos comprados (consumidores fixando compras): os especuladores absorvem o lado vendido, situação em que o prêmio de risco favorece quem está vendido.`} HP no percentil ${fmt(pHp,0)} desde 2021${pHp>=85?' — hedge incomumente unilateral.':pHp<=15?' — hedge menos unilateral que o usual.':'.'}</p>
+      <p class="muted"><b>Especulação excedente.</b> T = ${fmt(tw,2)}, percentil ${fmt(pT,0)} desde 2021: ${pT>=80?'especulação excedente no topo do histórico — posições de especulador contra especulador, com maior sensibilidade a reversões.':pT<=20?'especulação excedente no piso do histórico — menos liquidez especulativa para acomodar novos hedges, e movimentos de hedge tendem a mexer mais no preço.':'dentro da faixa usual do período.'} Na LME o T fica bem acima de 1 porque a posição própria e de clientes dos bancos e corretoras, não classificada como hedge, conta como especulação.</p>
+      <p class="muted"><b>Produtor × consumidor.</b> Hedge comprado ÷ vendido dos comerciais em ${ratio!=null?fmt(ratio,2):'–'} (percentil ${ratio!=null?fmt(pctl(ratAll,ratio),0):'–'}): ${ratio!=null&&pctl(ratAll,ratio)>=75?'consumidores fixando preço de compra acima do usual, sinal de demanda física ativa ou recomposição de estoques.':ratio!=null&&pctl(ratAll,ratio)<=25?'consumidores pouco ativos em hedge de compra, enquanto produtores e estoques mantêm a proteção vendida — padrão de demanda física contida.':'proporção dentro da faixa histórica.'}</p>
+      ${cov!=null?`<p class="muted"><b>Hedge e estoque.</b> O hedge vendido dos comerciais (${fmt(cm.RS*lotT/1000,0)} kt, percentil ${fmt(pctl(sHsKt,cm.RS*lotT/1000),0)}) equivale a ${fmt(cov/100,1)}× o estoque LME (${fmt(stkLast/1000,0)} kt, percentil ${fmt(pctl(sStk,stkLast),0)}): a diferença protege estoque fora da LME e produção futura${pctl(sHsKt,cm.RS*lotT/1000)-pctl(sStk,stkLast)>40?'. Hedge alto com estoque baixo em armazém sugere metal hedgeado fora do sistema LME (off-warrant) ou produção vendida a termo':pctl(sStk,stkLast)-pctl(sHsKt,cm.RS*lotT/1000)>40?'. Estoque alto com hedge baixo sugere metal em armazém sem proteção vendida, exposto ao preço':''}. ${cHS!=null?`Correlação de ${fmt(cHS,2)} entre o hedge vendido e o spread Cash-3M no histórico: ${cHS>0.3?'mais hedge de estoque acompanha contango mais largo, consistente com estoque financiado e hedgeado.':cHS<-0.3?'o hedge vendido recua quando o spread aperta: em backwardation, rolar a proteção do estoque custa, e o metal tende a sair dos armazéns.':'relação fraca entre hedge de estoque e spread no período.'}`:''}</p>`:''}
+      <p class="muted"><b>Quem lidera.</b> ${cLead!=null?`A correlação mais forte, ${fmt(cLead,2)}, está ${lead<0?`com o preço de ${-lead} semana${-lead>1?'s':''} antes: a posição especulativa segue a tendência — indicador atrasado, útil para medir o tamanho do movimento, não para antecipá-lo.`:lead>0?`com o preço de ${lead} semana${lead>1?'s':''} depois: a variação da posição antecipa o preço, o que dá valor preditivo ao relatório.`:`na mesma semana: posição e preço movem-se juntos, sem defasagem clara em nenhuma direção — o relatório confirma o movimento, não o antecipa.`}`:'Amostra insuficiente para a análise de defasagens.'}</p>`;
   }
 
   function renderAll(){ const ds=datesOf(metal); $('#sub').textContent=`${PT[metal]||metal} · LME Official Prices até ${fmtD(ds.at(-1))} · ${ds.length} pregões desde ${fmtD(ds[0])} · Elaboração: StoneX`; sec1(); sec2(); sec3(); sec7(); sec8(); sec10(); }
