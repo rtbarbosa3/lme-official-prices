@@ -196,6 +196,16 @@
       <div><div class="muted" style="margin-bottom:4px">Último relatório</div><div class="tablewrap"><table id="tb10"></table></div></div>
       <div><div id="t10"></div></div>
     </div>
+    <h3 style="margin-top:22px">Hedge × especulativo</h3>
+    <p class="lead">O relatório separa, em cada categoria, as posições <i>risk reducing</i> (hedge: reduzem risco diretamente ligado à atividade comercial do participante) das demais (<i>other</i>, tratadas aqui como especulativas). O hedge concentra-se nos comerciais; nos fundos é praticamente zero; nos bancos e corretoras a maior parte é posição própria ou de clientes não classificada como hedge.</p>
+    <div class="nums" id="n10b"></div>
+    <div class="legend"><span><i style="background:var(--s4)"></i>Fundos de investimento</span><span><i style="background:var(--s3)"></i>Comerciais</span><span><i style="background:var(--s1)"></i>Bancos e corretoras</span><span><i style="background:var(--s2)"></i>Outras inst. financeiras</span></div>
+    <div class="muted" id="cap10c" style="margin-bottom:4px">Posição especulativa líquida por categoria (comprado − vendido, excluindo hedge, lotes)</div>
+    <div class="rel"><div id="c10c"></div><div class="tip" id="c10ct"></div></div>
+    <div class="muted" style="margin:12px 0 4px">Participação do hedge no bruto de cada categoria (risk reducing ÷ comprado + vendido, %). Fonte: LME. Elaboração: StoneX.</div>
+    <div class="rel"><div id="c10d"></div><div class="tip" id="c10dt"></div></div>
+    <div style="margin-top:14px"><div class="muted" style="margin-bottom:4px">Último relatório: hedge × especulativo</div><div class="tablewrap"><table id="tb10b"></table></div></div>
+    <div id="t10b" style="margin-top:14px"></div>
   </section>
 
   <section class="faq">
@@ -203,6 +213,7 @@
     <details><summary>Limite do contango e ausência de limite na backwardation</summary><p>Com o preço a prazo acima do preço à vista mais o custo de carrego, a arbitragem cash-and-carry (comprar à vista, armazenar e vender a prazo) gera lucro sem risco de preço e devolve o contango ao nível do carry. Não há arbitragem simétrica para a backwardation, porque o metal para entrega imediata não pode ser emprestado do futuro; o prêmio do curto prazo acompanha a escassez física.</p></details>
     <details><summary>Parâmetros do carry teórico</summary><p>Financiamento: SOFR do dia (Federal Reserve Bank of New York) mais spread editável, representando o custo de captação em dólar da empresa. Armazenagem: aluguel diário dos armazéns LME, com teto publicado entre US$ 0,55 e 0,60 por tonelada por dia para os metais básicos. Seguro e handling: percentual anual sobre o valor da carga. Todos os parâmetros são editáveis na seção 1.</p></details>
     <details><summary>Percentil</summary><p>Posição do valor atual na distribuição do período de referência: percentil 90 indica valor superior a 90% das observações. Para o spread, percentil baixo indica backwardation incomum; para o estoque, nível historicamente baixo.</p></details>
+    <details><summary>Hedge (risk reducing) × especulativo no COTR</summary><p>Na MiFID II, uma posição é <i>risk reducing</i> quando reduz, de forma objetivamente mensurável, riscos diretamente ligados à atividade comercial do participante (produção, consumo, estoque, contratos físicos). O relatório da LME informa, por categoria, quanto do comprado e do vendido é risk reducing; o restante (<i>other</i>) é tratado aqui como especulativo. A classificação é declarada pelo próprio participante, e a LME publica o modelo com cinco categorias, das quais a quinta (operadores do mercado europeu de carbono) não se aplica aos metais.</p></details>
     <details><summary>Categorias do COTR</summary><p>Classificação MiFID II adotada pela LME: <i>investment firms or credit institutions</i> (bancos e corretoras), <i>investment funds</i> (fundos de investimento), <i>other financial institutions</i> (seguradoras, fundos de pensão e similares) e <i>commercial undertakings</i> (produtores, consumidores e tradings). As posições incluem o equivalente delta das opções; os totais comprados e vendidos podem não coincidir.</p></details>
   </section>
 </main>
@@ -246,7 +257,7 @@
   // ---- estoques ----
   const STK={}; if(stkT) parse(stkT).forEach(r=>{(STK[r.metal]??={})[r.date]=+r.closing_stock_t});
   // ---- COTR ----
-  const COTR={}; if(cotrT) parse(cotrT).forEach(r=>{((COTR[r.metal]??={})[r.report_date]??={})[r.category]={L:+r.long_lots,S:+r.short_lots,n:+r.participants}});
+  const COTR={}; if(cotrT) parse(cotrT).forEach(r=>{((COTR[r.metal]??={})[r.report_date]??={})[r.category]={L:+r.long_lots,S:+r.short_lots,RL:+r.risk_reducing_long||0,RS:+r.risk_reducing_short||0,n:+r.participants}});
 
   // ---- utilitários ----
   const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
@@ -458,7 +469,7 @@
   // ======================= 10. COTR =======================
   function sec10(){
     const name=PT[metal]||metal; const C=COTR[metal];
-    if(!C){ $('#n10').innerHTML=`<div class="muted">A LME publica COTR para alumínio, cobre, zinco, níquel, chumbo e estanho — não há relatório para ${name}.</div>`; ['c10a','c10b'].forEach(id=>$('#'+id).innerHTML=''); $('#tb10').innerHTML=''; $('#t10').innerHTML=''; return; }
+    if(!C){ $('#n10').innerHTML=`<div class="muted">A LME publica COTR para alumínio, cobre, zinco, níquel, chumbo e estanho — não há relatório para ${name}.</div>`; ['c10a','c10b','c10c','c10d','n10b','tb10','tb10b','t10','t10b'].forEach(id=>$('#'+id).innerHTML=''); return; }
     const cdAll=Object.keys(C).sort(); const net=(d,c)=>C[d][c]?C[d][c].L-C[d][c].S:null;
     const cut=(()=>{if(st.cotrWin>=9999)return '';const x=new Date(cdAll.at(-1)+'T00:00:00Z');x.setUTCMonth(x.getUTCMonth()-st.cotrWin);return x.toISOString().slice(0,10)})();
     const cd=cdAll.filter(d=>d>=cut); const dayLab=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}`};
@@ -481,6 +492,28 @@
       <p class="muted"><b>Posição e preço.</b> Correlação de <b>${fmt(cp,2)}</b> entre a variação semanal da posição líquida dos fundos e a variação do preço 3M. ${cp>0.3?'O posicionamento acompanha a tendência de preço e tende a amplificá-la.':'Relação fraca com o preço no período.'}</p>
       <p class="muted"><b>Leitura do nível.</b> ${pctl(sortedF,net(last,'fund'))>=85?'Posição comprada no topo do histórico: margem maior para redução do que para novas compras, fonte potencial de pressão vendedora.':pctl(sortedF,net(last,'fund'))<=15?'Posição no piso do histórico (ou vendida): em caso de reversão dos fundamentos, o movimento provável é a recompra.':'Posição dentro da faixa histórica usual.'}</p>
       <p class="muted">Relatório semanal com posições de sexta-feira (${fmtD(last)}). Fonte: LME. Elaboração: StoneX.</p>`;
+    // ---- hedge × especulativo ----
+    const KEYS=Object.keys(CAT);
+    const sp=(d,c)=>C[d][c]?(C[d][c].L-C[d][c].RL)-(C[d][c].S-C[d][c].RS):null, hn=(d,c)=>C[d][c]?C[d][c].RL-C[d][c].RS:null;
+    const hs=(d,c)=>C[d][c]&&C[d][c].L+C[d][c].S>0?(C[d][c].RL+C[d][c].RS)/(C[d][c].L+C[d][c].S)*100:null;
+    const spT=d=>KEYS.reduce((a,c)=>a+(sp(d,c)||0),0), hnT=d=>KEYS.reduce((a,c)=>a+(hn(d,c)||0),0);
+    const spAll=cdAll.map(spT), sortedSp=[...spAll].sort((a,b)=>a-b), pSp=pctl(sortedSp,spT(last));
+    const hsComAll=cdAll.map(d=>hs(d,'com')).filter(v=>v!=null), sortedHs=[...hsComAll].sort((a,b)=>a-b);
+    const cm=C[last].com;
+    $('#n10b').innerHTML=num(`Comerciais: hedge no bruto (${fmtD(last)})`,`${fmt(hs(last,'com'),0)}%`,`comprado ${fmt(cm.RL,0)} · vendido ${fmt(cm.RS,0)} lotes em hedge · P${fmt(pctl(sortedHs,hs(last,'com')),0)} desde 2021`)
+      +num('Comerciais: hedge líquido',`${fmtS(hn(last,'com'),0)}`,`lotes · especulativo líquido ${fmtS(sp(last,'com'),0)} lotes`,hn(last,'com')>0?'dn':'up')
+      +num('Bancos e corretoras: hedge no bruto',`${fmt(hs(last,'if'),0)}%`,`especulativo líquido ${fmtS(sp(last,'if'),0)} lotes`)
+      +num('Especulativo líquido do mercado',`${fmtS(spT(last),0)}`,`lotes · todas as categorias · P${fmt(pSp,0)} desde 2021 · hedge líquido ${fmtS(hnT(last),0)}`,spT(last)>0?'dn':'up');
+    $('#cap10c').textContent=`Posição especulativa líquida por categoria (comprado − vendido, excluindo hedge, lotes)${st.cotrWin>=9999?'':`, ${fmtD(cd[0])} a ${fmtD(last)}`}`;
+    lineChart('c10c','c10ct',{series:KEYS.map(c=>({name:CAT[c][0],data:cd.map(d=>sp(d,c)),color:CAT[c][1],w:c==='if'?2.5:1.6})),labels:lab,yFmt:v=>fmt(v/1000,0)+'k',h:260,zero:true,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b>`+KEYS.map(c=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${CAT[c][1]};vertical-align:middle;margin-right:5px"></i>${CAT[c][0]}</span><span>${fmtS(sp(cd[i],c),0)}</span></div>`).join('')+`<div style="display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--border);margin-top:4px;padding-top:4px"><span>Total especulativo</span><span><b>${fmtS(spT(cd[i]),0)}</b></span></div>`});
+    const HSK=['com','if','ofi'];
+    lineChart('c10d','c10dt',{series:HSK.map(c=>({name:CAT[c][0],data:cd.map(d=>hs(d,c)),color:CAT[c][1],w:c==='com'?2.5:1.6})),labels:lab,yFmt:v=>fmt(v,0)+'%',h:200,zero:true,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b>`+KEYS.map(c=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${CAT[c][1]};vertical-align:middle;margin-right:5px"></i>${CAT[c][0]}</span><span>${hs(cd[i],c)==null?'–':fmt(hs(cd[i],c),1)+'%'}</span></div>`).join('')});
+    $('#tb10b').innerHTML=`<tr><th>Categoria</th><th>Compr. hedge</th><th>Compr. espec.</th><th>Vend. hedge</th><th>Vend. espec.</th><th>Hedge no bruto</th><th>Espec. líquido</th></tr>`+KEYS.map(c=>{const x=C[last][c];return `<tr><td>${CAT[c][0]}</td><td>${fmt(x.RL,0)}</td><td>${fmt(x.L-x.RL,0)}</td><td>${fmt(x.RS,0)}</td><td>${fmt(x.S-x.RS,0)}</td><td>${fmt(hs(last,c),0)}%</td><td class="${sp(last,c)>0?'dn':'up'}">${fmtS(sp(last,c),0)}</td></tr>`}).join('')+`<tr class="hl"><td>Total</td><td>${fmt(KEYS.reduce((a,c)=>a+C[last][c].RL,0),0)}</td><td>${fmt(KEYS.reduce((a,c)=>a+C[last][c].L-C[last][c].RL,0),0)}</td><td>${fmt(KEYS.reduce((a,c)=>a+C[last][c].RS,0),0)}</td><td>${fmt(KEYS.reduce((a,c)=>a+C[last][c].S-C[last][c].RS,0),0)}</td><td>${fmt(KEYS.reduce((a,c)=>a+C[last][c].RL+C[last][c].RS,0)/KEYS.reduce((a,c)=>a+C[last][c].L+C[last][c].S,0)*100,0)}%</td><td class="${spT(last)>0?'dn':'up'}">${fmtS(spT(last),0)}</td></tr>`;
+    const comSpecShare=Math.abs(sp(last,'com'))/Math.max(1,Math.abs(sp(last,'com'))+Math.abs(hn(last,'com')))*100;
+    $('#t10b').innerHTML=`<p class="big" style="font-size:16px">Especuladores ${spT(last)>0?'comprados':'vendidos'} em ${fmt(Math.abs(spT(last))*lotT/1000,0)} kt líquidos; do outro lado, o hedge está ${hnT(last)<0?'vendido':'comprado'} em ${fmt(Math.abs(hnT(last))*lotT/1000,0)} kt.</p>
+      <p class="muted"><b>Comerciais.</b> ${fmt(hs(last,'com'),0)}% do bruto é hedge (${fmt(cm.RL,0)} comprados × ${fmt(cm.RS,0)} vendidos), líquido ${fmtS(hn(last,'com'),0)} lotes — ${hn(last,'com')<0?'proteção de estoque e produção, o padrão do produtor':'proteção de compras futuras, o padrão do consumidor'}. A parcela não classificada como hedge (${fmtS(sp(last,'com'),0)} lotes líquidos) é posição direcional ou de trading, sem classificação de hedge${comSpecShare>50?', e hoje pesa mais que o hedge no líquido dos comerciais':''}.</p>
+      <p class="muted"><b>Onde está a especulação.</b> ${(()=>{const o=KEYS.map(c=>[c,sp(last,c)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));return `${CAT[o[0][0]][0]} (${fmtS(o[0][1],0)} lotes) e ${CAT[o[1][0]][0].toLowerCase()} (${fmtS(o[1][1],0)})`})()} concentram a posição especulativa líquida. Bancos e corretoras carregam ${fmt(hs(last,'if'),0)}% do bruto como hedge; o restante é posição própria ou de clientes sem classificação de hedge.</p>
+      <p class="muted"><b>Leitura do nível.</b> Especulativo líquido total no percentil ${fmt(pSp,0)} desde dez/2021${pSp>=85?': posição comprada esticada, com margem maior para liquidação do que para novas compras.':pSp<=15?': no piso do histórico — especuladores pouco expostos ao lado comprado, com espaço para recompra em caso de reversão.':': dentro da faixa histórica usual.'}</p>`;
   }
 
   function renderAll(){ const ds=datesOf(metal); $('#sub').textContent=`${PT[metal]||metal} · LME Official Prices até ${fmtD(ds.at(-1))} · ${ds.length} pregões desde ${fmtD(ds[0])} · Elaboração: StoneX`; sec1(); sec2(); sec3(); sec7(); sec8(); sec10(); }
