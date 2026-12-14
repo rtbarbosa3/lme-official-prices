@@ -185,7 +185,10 @@
     <p class="lead">Posições abertas por tipo de participante, publicadas semanalmente pela LME. Posições compradas elevadas dos fundos de investimento acompanham altas de preço e representam pressão vendedora potencial na reversão; os comerciais (produtores, consumidores e tradings) carregam o lado oposto, vendidos como hedge de estoque.</p>
     <div class="nums" id="n10"></div>
     <div class="legend"><span><i style="background:var(--s4)"></i>Fundos de investimento</span><span><i style="background:var(--s3)"></i>Comerciais</span><span><i style="background:var(--s1)"></i>Bancos e corretoras</span><span><i style="background:var(--s2)"></i>Outras inst. financeiras</span></div>
-    <div class="muted" style="margin-bottom:4px">Posição líquida por categoria (comprado − vendido, lotes), relatórios semanais desde dez/2021</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:6px">
+      <div class="muted" id="cap10">Posição líquida por categoria (comprado − vendido, lotes), relatórios semanais desde dez/2021</div>
+      <label class="muted" style="display:flex;align-items:center;gap:8px">Janela<span class="seg" id="seg10"><button data-v="3">3 m</button><button data-v="6">6 m</button><button data-v="12">12 m</button><button data-v="24">24 m</button><button data-v="36">3 a</button><button data-v="9999" class="on">Tudo</button></span></label>
+    </div>
     <div class="rel"><div id="c10a"></div><div class="tip" id="c10at"></div></div>
     <div class="muted" style="margin:12px 0 4px">Preço 3M (US$/t) nas datas dos relatórios. Fonte: LME. Elaboração: StoneX.</div>
     <div class="rel"><div id="c10b"></div><div class="tip" id="c10bt"></div></div>
@@ -320,7 +323,8 @@
   const num=(l,v,s,cls='')=>`<div class="num"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="s">${s||''}</div></div>`;
 
   // ======================= estado =======================
-  const st={win:500};
+  const st={win:500,cotrWin:9999};
+  $('#seg10').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#seg10').children].forEach(x=>x.classList.toggle('on',x===b));st.cotrWin=+b.dataset.v;sec10();};
   $('#seg1').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#seg1').children].forEach(x=>x.classList.toggle('on',x===b));st.win=+b.dataset.v;sec1();};
   ['pSpread','pStor','pIns'].forEach(id=>$('#'+id).oninput=()=>{sec1();sec8();});
   sel.onchange=()=>{metal=sel.value;try{localStorage.setItem('an_metal',metal);}catch(e){}$('#pStor').value=STOR[metal]??0.58;renderAll();};
@@ -455,21 +459,24 @@
   function sec10(){
     const name=PT[metal]||metal; const C=COTR[metal];
     if(!C){ $('#n10').innerHTML=`<div class="muted">A LME publica COTR para alumínio, cobre, zinco, níquel, chumbo e estanho — não há relatório para ${name}.</div>`; ['c10a','c10b'].forEach(id=>$('#'+id).innerHTML=''); $('#tb10').innerHTML=''; $('#t10').innerHTML=''; return; }
-    const cd=Object.keys(C).sort(); const net=(d,c)=>C[d][c]?C[d][c].L-C[d][c].S:null;
+    const cdAll=Object.keys(C).sort(); const net=(d,c)=>C[d][c]?C[d][c].L-C[d][c].S:null;
+    const cut=(()=>{if(st.cotrWin>=9999)return '';const x=new Date(cdAll.at(-1)+'T00:00:00Z');x.setUTCMonth(x.getUTCMonth()-st.cotrWin);return x.toISOString().slice(0,10)})();
+    const cd=cdAll.filter(d=>d>=cut); const dayLab=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}`};
     const CAT={fund:['Fundos de investimento',css('--s4')],com:['Comerciais',css('--s3')],if:['Bancos e corretoras',css('--s1')],ofi:['Outras inst. financeiras',css('--s2')]};
-    const last=cd.at(-1), prev=cd.at(-2); const fundNet=cd.map(d=>net(d,'fund')); const sortedF=[...fundNet].sort((a,b)=>a-b);
+    const last=cdAll.at(-1), prev=cdAll.at(-2); const fundAll=cdAll.map(d=>net(d,'fund')), fundNet=cd.map(d=>net(d,'fund')); const sortedF=[...fundAll].sort((a,b)=>a-b);
     const oi=d=>Math.max(['fund','com','if','ofi'].reduce((a,c)=>a+(C[d][c]?C[d][c].L:0),0),['fund','com','if','ofi'].reduce((a,c)=>a+(C[d][c]?C[d][c].S:0),0));
     const fl=C[last].fund, lotT=LOT[metal]||25;
     $('#n10').innerHTML=num(`Fundos: posição líquida (${fmtD(last)})`,`${fmtS(net(last,'fund'),0)}`,`lotes · ${fmtS(net(last,'fund')*lotT/1000,0)} kt · ${fmt(net(last,'fund')/oi(last)*100,1)}% do OI`,net(last,'fund')>0?'dn':'up')
       +num('Variação na semana',`${fmtS(net(last,'fund')-net(prev,'fund'),0)}`,`lotes · comprados ${fmtS(fl.L-C[prev].fund.L,0)} · vendidos ${fmtS(fl.S-C[prev].fund.S,0)}`)
       +num('Percentil desde 2021',`P${fmt(pctl(sortedF,net(last,'fund')),0)}`,`mín ${fmt(sortedF[0],0)} · máx ${fmt(sortedF.at(-1),0)} lotes`)
       +num('Comerciais: posição líquida',`${fmtS(net(last,'com'),0)}`,`lotes · ${fmt(C[last].com.n,0)} participantes`);
-    const lab=cd.map(monthLab);
+    const lab=cd.map(st.cotrWin<=6?dayLab:monthLab);
+    $('#cap10').textContent=st.cotrWin>=9999?`Posição líquida por categoria (comprado − vendido, lotes), ${cd.length} relatórios semanais desde ${monthLab(cd[0])}`:`Posição líquida por categoria (comprado − vendido, lotes), ${cd.length} relatórios semanais de ${fmtD(cd[0])} a ${fmtD(last)}`;
     lineChart('c10a','c10at',{series:Object.keys(CAT).map(c=>({name:CAT[c][0],data:cd.map(d=>net(d,c)),color:CAT[c][1],w:c==='fund'?2.5:1.6})),labels:lab,yFmt:v=>fmt(v/1000,0)+'k',h:290,zero:true,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b>`+Object.keys(CAT).map(c=>`<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:10px;height:3px;background:${CAT[c][1]};vertical-align:middle;margin-right:5px"></i>${CAT[c][0]}</span><span>${fmtS(net(cd[i],c),0)}</span></div>`).join('')});
-    const p3=cd.map(d=>{const dd=datesOf(metal).filter(x=>x<=d).at(-1);return dd?mid(metal,'3-month',dd):null});
+    const p3of=d=>{const dd=datesOf(metal).filter(x=>x<=d).at(-1);return dd?mid(metal,'3-month',dd):null}; const p3All=cdAll.map(p3of), p3=p3All.slice(cdAll.length-cd.length);
     lineChart('c10b','c10bt',{series:[{name:'3M US$/t',data:p3,color:css('--text-primary')}],labels:lab,yFmt:v=>fmt(v,0),h:200,xEvery:Math.ceil(cd.length/12),tipFn:i=>`<b>${fmtD(cd[i])}</b><br>3M ${fmt(p3[i],0)} US$/t · fundos líquido ${fmtS(fundNet[i],0)} lotes`});
     $('#tb10').innerHTML=`<tr><th>Categoria</th><th>Comprado</th><th>Vendido</th><th>Líquido</th><th>Δ sem.</th><th>Part.</th></tr>`+Object.keys(CAT).map(c=>{const x=C[last][c],y=C[prev][c];return `<tr><td>${CAT[c][0]}</td><td>${fmt(x.L,0)}</td><td>${fmt(x.S,0)}</td><td class="${x.L-x.S>0?'dn':'up'}">${fmtS(x.L-x.S,0)}</td><td>${fmtS((x.L-x.S)-(y.L-y.S),0)}</td><td>${fmt(x.n,0)}</td></tr>`}).join('')+`<tr><td colspan="6" class="muted" style="text-align:left;white-space:normal">Lotes (1 lote = ${lotT} t). Inclui equivalente delta de opções. OI do relatório: ${fmt(oi(last),0)} lotes.</td></tr>`;
-    const cp=corr(fundNet.slice(1).map((v,i)=>v-fundNet[i]),p3.slice(1).map((v,i)=>v!=null&&p3[i]!=null?v-p3[i]:0));
+    const cp=corr(fundAll.slice(1).map((v,i)=>v-fundAll[i]),p3All.slice(1).map((v,i)=>v!=null&&p3All[i]!=null?v-p3All[i]:0));
     $('#t10').innerHTML=`<p class="big" style="font-size:16px">Fundos ${net(last,'fund')>0?'comprados':'vendidos'} em ${fmt(Math.abs(net(last,'fund'))*lotT/1000,0)} kt líquidos, percentil ${fmt(pctl(sortedF,net(last,'fund')),0)} desde dez/2021.</p>
       <p class="muted"><b>Posição e preço.</b> Correlação de <b>${fmt(cp,2)}</b> entre a variação semanal da posição líquida dos fundos e a variação do preço 3M. ${cp>0.3?'O posicionamento acompanha a tendência de preço e tende a amplificá-la.':'Relação fraca com o preço no período.'}</p>
       <p class="muted"><b>Leitura do nível.</b> ${pctl(sortedF,net(last,'fund'))>=85?'Posição comprada no topo do histórico: margem maior para redução do que para novas compras, fonte potencial de pressão vendedora.':pctl(sortedF,net(last,'fund'))<=15?'Posição no piso do histórico (ou vendida): em caso de reversão dos fundamentos, o movimento provável é a recompra.':'Posição dentro da faixa histórica usual.'}</p>
