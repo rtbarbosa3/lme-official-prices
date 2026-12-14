@@ -38,6 +38,15 @@
   h2{margin:0 0 6px;font-size:19px;font-weight:700}
   h3{margin:20px 0 6px;font-size:16px;font-weight:700}
   .lead{color:var(--text-secondary);margin:0 0 14px}
+  .wa-card{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-1);max-width:720px}
+  .wa-card .top{background:linear-gradient(90deg,#040c17,#0d2a5c);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .wa-card .top h3{margin:0;font-size:18px;font-weight:800;color:#fff;text-transform:none;letter-spacing:0} .wa-card .top .d{font-size:12.5px;opacity:.85;margin-top:2px}
+  .wa-card .brand{font-size:17px;font-weight:800;text-align:right;line-height:1.1} .wa-card .brand small{display:block;font-size:10px;font-weight:400;opacity:.8;letter-spacing:.08em}
+  .wa-card .bd{padding:10px 14px 12px} .wa-card table{font-size:13px} .wa-card td,.wa-card th{padding:5px 6px} .wa-card td.m{font-weight:700}
+  .wa-card .line{font-size:12.5px;color:var(--text-secondary);margin-top:8px} .wa-card .line b{color:var(--text-primary)}
+  .wa-card .pill{margin-left:0;padding:2px 8px;font-size:12px}
+  .wa-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 8px} .wa-tools .xall{margin:0} .wa-tools a.xall{text-decoration:none;display:inline-block}
+  .wa-text{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--surface-0);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:0;max-width:720px}
   .pill{display:inline-block;font-weight:700;font-size:13px;letter-spacing:.04em;padding:4px 12px;border-radius:999px;vertical-align:middle;margin-left:8px}
   .pill.bw{background:var(--critical-bg);color:var(--critical)} .pill.ct{background:var(--good-bg);color:var(--good)} .pill.fl{background:var(--neutral-bg);color:var(--text-secondary)}
   .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px}
@@ -99,6 +108,18 @@
     <p class="lead" id="ovLead"></p>
     <div class="tablewrap"><table id="ovTable"></table></div>
     <p class="muted" style="margin:8px 0 0">Preço Offer (Cash Offer = LME Official Settlement Price), US$/t. Δ = variação contra o pregão anterior. Percentil do spread 3M − Cash na base desde dez/2021. Fonte: LME. Elaboração: StoneX.</p>
+  </section>
+
+  <section id="whats">
+    <h2>Resumo curto para WhatsApp</h2>
+    <p class="lead">Versão compacta do pregão para enviar pelo celular: o cartão sai como imagem pelo botão <b>Exportar PNG</b> desta caixa; o texto abaixo já vem com a formatação do WhatsApp (<b>*negrito*</b>) e pode ser copiado ou aberto direto no aplicativo.</p>
+    <div id="waCard" class="wa-card"></div>
+    <div class="wa-tools">
+      <button class="xall" id="waCopy">Copiar texto</button>
+      <a class="xall" id="waOpen" href="#" target="_blank" rel="noopener">Abrir no WhatsApp</a>
+      <span class="muted" id="waMsg"></span>
+    </div>
+    <pre id="waText" class="wa-text"></pre>
   </section>
 
   <div id="metais"></div>
@@ -292,6 +313,46 @@
 
   function render(){ [...$('#histSeg').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===histN)); R.forEach(r=>{ try{ renderMetal(r); }catch(e){ console.error(e); $('#txt-'+r.slug).textContent='Erro ao montar o bloco: '+e.message; } }); }
   render();
+
+  // ---------- resumo curto para WhatsApp ----------
+  (async function whats(){
+    const W_METALS=['Aluminium','Copper','Zinc','Nickel','Lead','Tin'], W_PT={Aluminium:'Alumínio',Copper:'Cobre',Zinc:'Zinco',Nickel:'Níquel',Lead:'Chumbo',Tin:'Estanho'};
+    const WD=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+    const get=async(file,id)=>{ let t=null; try{ const r=await fetch('data/'+file,{cache:'no-store'}); if(r.ok) t=await r.text(); }catch(e){} if(!t){ const e=document.getElementById(id); if(e) t=e.textContent.trim(); } return t; };
+    const rowsOf=t=>{ if(!t) return []; const ls=t.split(/\r?\n/).filter(Boolean); const h=ls[0].split(','); return ls.slice(1).map(l=>{const v=l.split(',');const o={};h.forEach((k,i)=>o[k]=v[i]);return o}); };
+    const [ptaxT,stkT,cotrT]=await Promise.all([get('ptax.csv','ptax-data'),get('lme_stocks.csv','stocks-data'),get('lme_cotr.csv','cotr-data')]);
+    const dates=[...new Set(W_METALS.flatMap(m=>Object.keys(db[m]||{})))].sort(); const last=dates.at(-1), prev=dates.at(-2); if(!last||!prev) return;
+    const ptax={}; rowsOf(ptaxT).forEach(r=>{ if(r.ptax_venda) ptax[r.date]=+r.ptax_venda; }); const pk=Object.keys(ptax).sort();
+    const pd=pk.filter(d=>d<=last).at(-1), pdPrev=pd?pk.filter(d=>d<pd).at(-1):null; const fx=pd?ptax[pd]:null, fxPrev=pdPrev?ptax[pdPrev]:null;
+    const stk={}; rowsOf(stkT).forEach(r=>{ ((stk[r.metal]??={})[r.date])=+r.closing_stock_t; });
+    const cotr={}; rowsOf(cotrT).forEach(r=>{ if(r.category==='fund') ((cotr[r.metal]??={})[r.report_date])=+r.long_lots-+r.short_lots; });
+    const rows=W_METALS.map(m=>{ const cur=(db[m]||{})[last]||{}, pre=(db[m]||{})[prev]||{}; const cash=cur['Cash'], m3=cur['3-month']; if(cash==null||m3==null) return null;
+      const dec=Object.keys(cur).filter(t=>/^Dec-/.test(t)).sort()[0]||null; const sd=Object.keys(stk[m]||{}).filter(d=>d<=last).sort(); const sdl=sd.at(-1), sdp=sd.at(-2);
+      const cd=Object.keys(cotr[m]||{}).sort(); const cl=cd.at(-1), cp=cd.at(-2);
+      return {m,name:W_PT[m],cash,m3,var:pre['Cash']?(cash/pre['Cash']-1)*100:null,spread:m3-cash,dec,decp:dec?cur[dec]:null,brl:fx?cash*fx:null,
+        stock:sdl?stk[m][sdl]:null,stockChg:sdl&&sdp?stk[m][sdl]-stk[m][sdp]:null,stockDate:sdl||null,fund:cl?cotr[m][cl]:null,fundChg:cl&&cp?cotr[m][cl]-cotr[m][cp]:null,cotrDate:cl||null}; }).filter(Boolean);
+    const reg=sp=>sp<0?'backwardation':sp>0?'contango':'curva plana'; const [yy,mm,dd]=last.split('-').map(Number); const wd=WD[new Date(Date.UTC(yy,mm-1,dd)).getUTCDay()];
+    const fxv=fx&&fxPrev?(fx/fxPrev-1)*100:null; const decLab=(rows.find(r=>r.dec)||{}).dec; const decTxt=decLab?decLab.replace('Dec-','Dez/'):'Dez';
+    // texto
+    const L=[`*LME · Resumo do pregão ${fmtD(last)}* (${wd})`,'_Official Prices, US$/t · Cash e 3 meses · variação contra o pregão anterior_',''];
+    rows.forEach(r=>{ const a=(r.var||0)>0.05?'▲':(r.var||0)<-0.05?'▼':'▬'; L.push(`*${r.name}* ${a} Cash ${fmt(r.cash)} (${fmtS(r.var,1)}%) · 3M ${fmt(r.m3)} · ${reg(r.spread)} ${fmtS(r.spread)}`+(r.dec?` · ${r.dec.replace('Dec-','Dez/')} ${fmt(r.decp)}`:'')); });
+    L.push('');
+    if(fx){ L.push(`*Dólar PTAX* R$ ${fmt(fx,4)} (${fmtS(fxv,2)}%) · ${fmtD(pd)}`); const em=rows.filter(r=>['Aluminium','Copper'].includes(r.m)&&r.brl).map(r=>`${r.name.toLowerCase()} R$ ${fmt(r.brl)}/t`); if(em.length) L.push('Em reais (Cash × PTAX): '+em.join(' · ')); }
+    const st=rows.filter(r=>r.stock!=null); if(st.length){ L.push(''); L.push(`*Estoques LME* (${fmtD(st[0].stockDate)}, t): `+st.slice(0,3).map(r=>`${r.name.toLowerCase()} ${fmt(r.stock)} (${fmtS(r.stockChg)})`).join(' · ')); }
+    const ct=rows.filter(r=>r.fund!=null); if(ct.length) L.push(`*COTR fundos* (líquido, lotes, ${fmtD(ct[0].cotrDate)}): `+ct.slice(0,3).map(r=>`${r.name.toLowerCase()} ${fmtS(r.fund)} (${fmtS(r.fundChg)})`).join(' · '));
+    const big=rows.reduce((a,r)=>Math.abs(r.var||0)>Math.abs(a.var||0)?r:a,rows[0]); const bw=rows.filter(r=>r.spread<0); let note=`Destaque: ${big.name.toLowerCase()} ${fmtS(big.var,1)}% no Cash.`;
+    note+=bw.length?` Backwardation mais forte: ${bw.reduce((a,r)=>r.spread<a.spread?r:a,bw[0]).name.toLowerCase()} (${fmtS(bw.reduce((a,r)=>r.spread<a.spread?r:a,bw[0]).spread)} US$/t Cash-3M).`:' Todos os metais em contango.';
+    L.push('',note,'','Fonte: LME, BCB · Elaboração: StoneX · Painel: https://rtbarbosa3.github.io/lme-official-prices/');
+    const txt=L.join('\n'); $('#waText').textContent=txt; $('#waOpen').href='https://wa.me/?text='+encodeURIComponent(txt);
+    $('#waCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $('#waMsg').textContent='Texto copiado.'; }catch(e){ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); $('#waMsg').textContent='Texto copiado.'; } setTimeout(()=>$('#waMsg').textContent='',2500); };
+    // cartão
+    const trs=rows.map(r=>`<tr><td class="m">${r.name}</td><td>${fmt(r.cash)}</td><td class="${cls(r.var)}">${fmtS(r.var,1)}%</td><td>${fmt(r.m3)}</td><td><span class="pill ${regimeOf(r.spread)}">${fmtS(r.spread)}</span></td><td>${r.decp!=null?fmt(r.decp):'–'}</td><td class="muted">${r.stock!=null?fmt(r.stock):'–'}</td></tr>`).join('');
+    $('#waCard').innerHTML=`<div class="top"><div><h3>LME · Resumo do pregão</h3><div class="d">${fmtD(last)} (${wd}) · Official Prices, US$/t · contra ${fmtD(prev)}</div></div><div class="brand">StoneX<small>METAIS &amp; CÂMBIO</small></div></div>
+      <div class="bd"><table><tr><th>Metal</th><th>Cash</th><th>Var.</th><th>3 meses</th><th>3M − Cash</th><th>${decTxt}</th><th>Estoque (t)</th></tr>${trs}</table>
+      <div class="line"><b>Dólar PTAX</b> R$ ${fx?fmt(fx,4):'–'} (${fmtS(fxv,2)}%, ${pd?fmtD(pd):'–'})${rows.filter(r=>['Aluminium','Copper'].includes(r.m)&&r.brl).map(r=>` · ${r.name.toLowerCase()} <b>R$ ${fmt(r.brl)}/t</b>`).join('')}</div>
+      ${ct.length?`<div class="line"><b>COTR · fundos líquidos</b> (${fmtD(ct[0].cotrDate)}, lotes): ${ct.slice(0,3).map(r=>`${r.name.toLowerCase()} <b>${fmtS(r.fund)}</b> (${fmtS(r.fundChg)})`).join(' · ')}</div>`:''}
+      <div class="line">Fonte: LME, BCB${st.length?' · estoques de '+fmtD(st[0].stockDate):''} · Elaboração: StoneX · rtbarbosa3.github.io/lme-official-prices</div></div>`;
+  })().catch(e=>{ console.error(e); $('#waText').textContent='Não foi possível montar o resumo: '+e.message; });
 
   window.setupExport({product:'StoneX Metais & Câmbio', sources:'Fonte: LME Official Prices', selector:'main section'});
   $('#histSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;histN=+b.dataset.n;try{localStorage.setItem('resumo_hist',b.dataset.n);}catch(x){}render();};
