@@ -2,8 +2,11 @@
 """Gera o resumo diário curto da LME para WhatsApp a partir dos CSVs em data/, no formato da página resumo.html.
 
 Uso:
-    python3 scripts/resumo_whatsapp.py            # último pregão da base
+    python3 scripts/resumo_whatsapp.py            # último pregão da base (Official Prices, D+1, 5 vértices na curva)
     python3 scripts/resumo_whatsapp.py 2026-12-11  # pregão específico
+    python3 scripts/resumo_whatsapp.py --closing   # relatório de FECHAMENTO: usa data/lme_closing_curve.csv (Provisional Closing
+                                                   #   Prices lidos dos PDFs da LME recebidos pela mesa), com a curva mês a mês
+                                                   #   (Cash, Dez/26, Jan/27, Fev/27, 3M, 03/27 … 12/29); histórico do spread com Official Prices
     python3 scripts/resumo_whatsapp.py --no-png    # só o texto
 
 Saídas em dist/:
@@ -63,23 +66,50 @@ def dm(s):  # dd/mm
     return fmtd(s)[:5]
 
 
-def tenor_rank(t):
+MON = {"Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6, "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12}
+MES_PT = {1: "Jan", 2: "Fev", 3: "Mar", 4: "Abr", 5: "Mai", 6: "Jun", 7: "Jul", 8: "Ago", 9: "Set", 10: "Out", 11: "Nov", 12: "Dez"}
+
+
+def _mon(t):
+    m = re.match(r"^([A-Z][a-z]{2})-(\d\d)$", t)
+    return (2000 + int(m.group(2)), MON[m.group(1)]) if m and m.group(1) in MON else None
+
+
+def tenor_rank(t, base=(2026, 12)):
+    """Ordena os vencimentos no tempo (em meses contados do mês do pregão, `base`): Cash < mensais (3ª quarta);
+    3M e 15M caem logo antes do prompt mensal do mês em que vencem (o 3M de dia ≤ 17 vence antes da 3ª quarta)."""
     if t == "Cash":
-        return 0
-    if t == "3-month":
-        return 1
+        return -1
+    if t in ("3-month", "3M"):
+        return 2.9
     if t == "15-month":
-        return 2
-    m = re.match(r"^Dec-(\d\d)$", t)
-    return 10 + int(m.group(1)) if m else 99
+        return 14.9
+    ym = _mon(t)
+    if ym:
+        return (ym[0] - base[0]) * 12 + (ym[1] - base[1])
+    return 9999
 
 
 def tenor_pt(t):
-    return {"Cash": "Cash", "3-month": "3 meses", "15-month": "15 meses"}.get(t, "Dez/20" + t[4:] if t.startswith("Dec-") else t)
+    if t == "Cash":
+        return "Cash"
+    if t in ("3-month", "3M"):
+        return "3 meses"
+    if t == "15-month":
+        return "15 meses"
+    ym = _mon(t)
+    return f"{MES_PT[ym[1]]}/{ym[0]}" if ym else t
 
 
 def tenor_short(t):
-    return {"Cash": "Cash", "3-month": "3M", "15-month": "15M"}.get(t, "Dez/" + t[4:] if t.startswith("Dec-") else t)
+    if t == "Cash":
+        return "Cash"
+    if t in ("3-month", "3M"):
+        return "3M"
+    if t == "15-month":
+        return "15M"
+    ym = _mon(t)
+    return (f"{MES_PT[ym[1]]}/{str(ym[0])[2:]}" if ym[1] == 12 else f"{ym[1]:02d}/{str(ym[0])[2:]}") if ym else t
 
 
 def regime_of(v):
@@ -126,44 +156,76 @@ def mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
-def calc(db, metal, target):
+def load_closing():
+    """data/lme_closing_curve.csv: date, metal, prompt (Cash, 3M, Dec-26, Jan-27, …), price_usd_t — Provisional Closing Prices."""
+    out = defaultdict(lambda: defaultdict(dict))
+    for r in load_rows("lme_closing_curve.csv"):
+        out[r["metal"]][r["date"]][r["prompt"]] = float(r["price_usd_t"])
+    return out
+
+
+def calc(db, metal, target, closing=None):
     D = db.get(metal)
-    if not D:
-        return None
-    dates = sorted(d for d in D if d <= target)
-    if len(dates) < 2:
-        return None
-    last, prev = dates[-1], dates[-2]
-    cur, pre = D[last], D[prev]
-    tenors = sorted({*cur, *pre}, key=tenor_rank)
+    if closing is not None:
+        CD = closing.get(metal)
+        if not CD:
+            return None
+        cdates = sorted(d for d in CD if d <= target)
+        if len(cdates) < 2:
+            return None
+        last, prev = cdates[-1], cdates[-2]
+        cur, pre = dict(CD[last]), dict(CD[prev])
+        m3k = "3M"
+        dates = sorted(d for d in (D or {}) if d < prev) + [prev, last]
+    else:
+        if not D:
+            return None
+        dates = sorted(d for d in D if d <= target)
+        if len(dates) < 2:
+            return None
+        last, prev = dates[-1], dates[-2]
+        cur, pre = D[last], D[prev]
+        m3k = "3-month"
+    base = (int(last[:4]), int(last[5:7]))
+    tenors = sorted({*cur, *pre}, key=lambda t: tenor_rank(t, base))
     tenors = [t for t in tenors if cur.get(t) is not None or pre.get(t) is not None]
-    cash, m3, cash_p, m3_p = cur.get("Cash"), cur.get("3-month"), pre.get("Cash"), pre.get("3-month")
+    cash, m3, cash_p, m3_p = cur.get("Cash"), cur.get(m3k), pre.get("Cash"), pre.get(m3k)
     if None in (cash, m3, cash_p, m3_p):
         return None
     spread, spread_p = m3 - cash, m3_p - cash_p
-    dec = next((t for t in tenors if t.startswith("Dec-")), None)
-    S = [(d, D[d]["3-month"] - D[d]["Cash"]) for d in dates if D[d].get("3-month") is not None and D[d].get("Cash") is not None]
+    dec = next((t for t in tenors if t == "Dec-27"), None) or next((t for t in tenors if t.startswith("Dec-") and t != "Dec-26"), None)
+    if closing is not None:
+        S = [(d, D[d]["3-month"] - D[d]["Cash"]) for d in dates[:-2] if D and D.get(d, {}).get("3-month") is not None and D[d].get("Cash") is not None]
+        S += [(prev, spread_p), (last, spread)]
+    else:
+        S = [(d, D[d]["3-month"] - D[d]["Cash"]) for d in dates if D[d].get("3-month") is not None and D[d].get("Cash") is not None]
     vals = [v for _, v in S]
     sorted_v = sorted(vals)
     pctl = sum(1 for v in sorted_v if v <= spread) / len(sorted_v) * 100
     l250 = S[-HIST_N:]
     mn, mx = min(vals), max(vals)
-    return dict(metal=metal, name=PT[metal], slug=SLUG.get(metal, metal.lower()), dates=dates, last=last, prev=prev, cur=cur, pre=pre,
+    return dict(metal=metal, name=PT[metal], slug=SLUG.get(metal, metal.lower()), dates=dates, last=last, prev=prev, cur=cur, pre=pre, m3k=m3k,
                 tenors=tenors, cash=cash, m3=m3, cash_p=cash_p, m3_p=m3_p, spread=spread, spread_p=spread_p, d_spread=spread - spread_p,
                 regime=regime_of(spread), regime_p=regime_of(spread_p), dec=dec, S=S, pctl=pctl,
                 avg250=mean([v for _, v in l250]), bw250=sum(1 for _, v in l250 if v < 0) / len(l250) * 100,
                 min_i=vals.index(mn), max_i=vals.index(mx), vals=vals)
 
 
-def build(target=None):
+def build(target=None, closing=False):
     db = load_prices()
-    all_dates = sorted(set().union(*[set(db[m].keys()) for m in METALS if m in db]))
+    CLO = load_closing() if closing else None
+    if closing:
+        all_dates = sorted(set().union(*[set(CLO[m].keys()) for m in METALS if m in CLO]))
+        if not all_dates:
+            raise SystemExit("sem curvas de fechamento em data/lme_closing_curve.csv")
+    else:
+        all_dates = sorted(set().union(*[set(db[m].keys()) for m in METALS if m in db]))
     if not all_dates:
         raise SystemExit("sem preços na base")
     last = target or all_dates[-1]
     if last not in all_dates:
         raise SystemExit(f"sem pregão em {last}")
-    R = [r for r in (calc(db, m, last) for m in METALS) if r]
+    R = [r for r in (calc(db, m, last, CLO) for m in METALS) if r]
     if not R:
         raise SystemExit("sem dados para alumínio, cobre e zinco")
     prev = max(r["prev"] for r in R)
@@ -191,14 +253,15 @@ def build(target=None):
         r["brl"] = r["cash"] * fx if fx else None
 
     others = []
-    for m in OTHERS:
-        o = calc(db, m, last)
-        if o:
-            others.append(o)
+    if not closing:
+        for m in OTHERS:
+            o = calc(db, m, last)
+            if o:
+                others.append(o)
 
     y, mo, d = map(int, last.split("-"))
     return dict(last=last, prev=prev, wd=WEEKDAY[date(y, mo, d).weekday()], fx=fx, fx_prev=fx_prev, fx_date=pd_, R=R, others=others,
-                first=min(r["S"][0][0] for r in R))
+                first=min(r["S"][0][0] for r in R), closing=closing)
 
 
 # ----------------------------------------------------------------------------- textos (iguais aos da página)
@@ -259,8 +322,8 @@ def comment(r, rich=True):
 def text_message(B):
     R = B["R"]
     names = [r["name"].lower() for r in R]
-    L = [f"*LME · Resumo do pregão {fmtd(B['last'])}* ({B['wd']})",
-         f"_Curva de {dm(B['last'])} contra {dm(B['prev'])} · {', '.join(names[:-1])} e {names[-1]} · Official Prices, Offer, US$/t_", ""]
+    L = [f"*LME · {'Fechamento de' if B['closing'] else 'Resumo do pregão'} {fmtd(B['last'])}* ({B['wd']})",
+         f"_Curva de {dm(B['last'])} contra {dm(B['prev'])} · {', '.join(names[:-1])} e {names[-1]} · {'LME Closing Prices provisórios (fechamento de Londres)' if B['closing'] else 'Official Prices, Offer'}, US$/t_", ""]
     frases = [f"{r['name'].lower()} em {'curva plana' if r['regime'] == 'fl' else REGIME_WORD[r['regime']] + ' de ' + fmt(abs(r['spread'])) + ' US$/t'}" for r in R]
     fr = ("; ".join(frases[:-1]) + " e " + frases[-1] + ".") if len(frases) > 1 else frases[0] + "."
     L.append(fr[0].upper() + fr[1:])
@@ -288,14 +351,15 @@ def text_message(B):
     if ct:
         L.append(f"*COTR fundos* (líquido, lotes, {fmtd(ct[0]['cotr_date'])}): " + " · ".join(f"{r['name'].lower()} {fmts(r['fund'])} ({fmts(r['fund_chg'])})" for r in ct))
     L.append("")
-    L.append("Fonte: LME, BCB · Elaboração: StoneX · Relatório completo: https://rtbarbosa3.github.io/lme-official-prices/resumo.html")
+    L.append(f"Fonte: LME{' (Closing Prices provisórios)' if B['closing'] else ''}, BCB · Elaboração: StoneX · Painel: https://rtbarbosa3.github.io/lme-official-prices/resumo.html")
     return "\n".join(L)
 
 
 # ----------------------------------------------------------------------------- gráficos (SVG)
 def curve_svg(r, W=992, H=360):
     cur, pre, tenors = r["cur"], r["pre"], r["tenors"]
-    l, rr, t, b = 96, 210, 34, 54
+    dense = len(tenors) > 8  # curva mensal (fechamento): rótulos inclinados, marcadores menores, Δ só nos vértices-chave
+    l, rr, t, b = 96, 210, 34, (74 if dense else 54)
     allp = [v for tn in tenors for v in (cur.get(tn), pre.get(tn)) if v is not None]
     cmin, cmax = min(allp), max(allp)
     pad = (cmax - cmin) * 0.16 or 10
@@ -309,9 +373,14 @@ def curve_svg(r, W=992, H=360):
     while v <= cmax:
         g.append(f'<line x1="{l}" x2="{W - rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="{C["grid"]}"/><text x="{l - 10}" y="{y(v) + 7:.1f}" text-anchor="end" fill="{C["muted"]}" font-size="20">{fmt(v)}</text>')
         v += step
+    key = lambda tn: (not dense) or tn in ("Cash", "3M", "3-month") or (tn.startswith("Dec-") and tn != "Dec-26")
     for i, tn in enumerate(tenors):
-        g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/><text x="{x(i):.1f}" y="{H - b + 28}" text-anchor="middle" fill="{C["muted"]}" font-size="21">{tenor_pt(tn)}</text>')
-    series = [(f"Anterior ({dm(r['prev'])})", pre, C["blue"], 3, 0.8, 6), (f"Atual ({dm(r['last'])})", cur, regime_color(r["regime"]), 4.5, 1, 7.5)]
+        if dense:
+            g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/>'
+                     f'<text transform="translate({x(i):.1f},{H - b + 14}) rotate(-55)" text-anchor="end" fill="{C["text"] if key(tn) else C["muted"]}" font-size="17" font-weight="{700 if key(tn) else 400}">{tenor_short(tn)}</text>')
+        else:
+            g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/><text x="{x(i):.1f}" y="{H - b + 28}" text-anchor="middle" fill="{C["muted"]}" font-size="21">{tenor_pt(tn)}</text>')
+    series = [(f"Anterior ({dm(r['prev'])})", pre, C["blue"], 3, 0.8, 4 if dense else 6), (f"Atual ({dm(r['last'])})", cur, regime_color(r["regime"]), 4.5, 1, 5 if dense else 7.5)]
     ends = []
     for label, src, col, w, op, rad in series:
         pts = [None if src.get(tn) is None else (x(i), y(src[tn])) for i, tn in enumerate(tenors)]
@@ -336,7 +405,7 @@ def curve_svg(r, W=992, H=360):
     for ex, ey, label, col in ends:
         g.append(f'<text x="{ex + 12:.1f}" y="{ey + 7:.1f}" fill="{col}" font-weight="700" font-size="21">{label}</text>')
     for i, tn in enumerate(tenors):
-        if cur.get(tn) is None or pre.get(tn) is None:
+        if cur.get(tn) is None or pre.get(tn) is None or not key(tn):
             continue
         dlt = cur[tn] - pre[tn]
         yy = min(y(cur[tn]), y(pre[tn])) - 16
@@ -442,7 +511,7 @@ def report_html(B):
     secs = [f"""<section id="visao"><h2>Resumo do pregão: {lista}</h2>
       <p class="lead"><b>Pregão de {fmtd(B['last'])} contra {fmtd(B['prev'])}.</b> {html.escape(frase)}</p>
       <table><tr><th>Metal</th><th>Cash</th><th>Δ dia</th><th>3 meses</th><th>Δ dia</th><th>3M − Cash</th><th>Δ spread</th><th>Regime</th><th>Percentil</th></tr>{rows}</table>
-      <div class="muted" style="font-size:18px;margin-top:8px">Preço Offer (Cash Offer = LME Official Settlement Price), US$/t. Δ = variação contra o pregão anterior. Percentil do spread 3M − Cash na base desde {fmtd(B['first'])}.</div>
+      <div class="muted" style="font-size:18px;margin-top:8px">{'Preços de fechamento provisórios da LME (Closing Prices, ~17h de Londres), US$/t, lidos dos relatórios recebidos pela mesa. Δ = variação contra o fechamento anterior. Percentil do spread 3M − Cash na base de Official Prices desde' if B['closing'] else 'Preço Offer (Cash Offer = LME Official Settlement Price), US$/t. Δ = variação contra o pregão anterior. Percentil do spread 3M − Cash na base desde'} {fmtd(B['first'])}.</div>
       {extras}</section>"""]
     for r in R:
         cur, pre, dec = r["cur"], r["pre"], r["dec"]
@@ -461,15 +530,15 @@ def report_html(B):
         secs.append(f"""<section id="m-{r['slug']}"><h2>{r['name']}: pregão de {fmtd(r['last'])} contra {fmtd(r['prev'])} <span class="pill {r['regime']}">{REGIME_NAME[r['regime']]}</span></h2>
           <p class="lead">Cash a US$ {fmt(r['cash'])}/t ({fmts(dC)} US$/t, {fmts(dC / r['cash_p'] * 100, 1)}% no dia); {html.escape(st_)}.</p>
           <div class="nums">{nums}</div>
-          <h3>Curva forward: pregão atual e anterior</h3>{curve_svg(r)}
+          <h3>Curva forward{' mês a mês (prompts de 3ª quarta-feira)' if B['closing'] else ''}: pregão atual e anterior</h3>{curve_svg(r)}
           <div class="analysis"><p>{p1}</p><p>{p2}</p><p>{p3}</p></div>
           <h3>Spread 3M − Cash: últimos {min(HIST_N, len(r['S']))} pregões</h3>{hist_svg(r)}
-          <div class="muted" style="font-size:18px;margin-top:6px">Spread = preço de 3 meses menos Cash (US$/t). Área verde: contango; área vermelha: backwardation. Fonte: LME. Elaboração: StoneX.</div>
+          <div class="muted" style="font-size:18px;margin-top:6px">Spread = preço de 3 meses menos Cash (US$/t){'; histórico com Official Prices e os dois últimos pontos com Closing Prices' if B['closing'] else ''}. Área verde: contango; área vermelha: backwardation. Fonte: LME. Elaboração: StoneX.</div>
         </section>""")
     return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>{CSS}</style></head><body>
-    <div class="top"><div><h1>LME · Resumo do pregão de {fmtd(B['last'])}</h1><div class="d">Curva de {fmtd(B['last'])} ({B['wd']}) contra {fmtd(B['prev'])} e histórico do spread 3M − Cash · {lista} · LME Official Prices, preço Offer, US$/t</div></div><div class="brand">StoneX<small>METAIS &amp; CÂMBIO</small></div></div>
+    <div class="top"><div><h1>LME · {'Fechamento de' if B['closing'] else 'Resumo do pregão de'} {fmtd(B['last'])}</h1><div class="d">Curva de {fmtd(B['last'])} ({B['wd']}) contra {fmtd(B['prev'])} e histórico do spread 3M − Cash · {lista} · {'LME Closing Prices provisórios (~17h de Londres), curva mês a mês' if B['closing'] else 'LME Official Prices, preço Offer'}, US$/t</div></div><div class="brand">StoneX<small>METAIS &amp; CÂMBIO</small></div></div>
     {''.join(secs)}
-    <div class="foot"><span>Fonte: London Metal Exchange (Official Prices, D+1), BCB · Elaboração: StoneX · Conteúdo informativo, não é recomendação de negociação.</span><span>rtbarbosa3.github.io/lme-official-prices</span></div>
+    <div class="foot"><span>Fonte: London Metal Exchange ({'Provisional Closing Prices, mesmo dia' if B['closing'] else 'Official Prices, D+1'}), BCB · Elaboração: StoneX · Conteúdo informativo, não é recomendação de negociação.</span><span>rtbarbosa3.github.io/lme-official-prices</span></div>
     </body></html>"""
 
 
@@ -495,9 +564,10 @@ def render_png(html_path: Path, png_path: Path, parts):
 
 def main(argv):
     target = next((a for a in argv if not a.startswith("--")), None)
-    B = build(target)
+    closing = "--closing" in argv
+    B = build(target, closing)
     DIST.mkdir(exist_ok=True)
-    d = B["last"]
+    d = B["last"] + ("_fechamento" if closing else "")
     txt = text_message(B)
     (DIST / f"resumo_whatsapp_{d}.txt").write_text(txt, encoding="utf-8")
     (DIST / f"wa_link_{d}.txt").write_text("https://wa.me/?text=" + urllib.parse.quote(txt), encoding="utf-8")
