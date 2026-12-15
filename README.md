@@ -171,7 +171,10 @@ mensal entre metal e câmbio, para todos os metais, e índice de 24 meses; curva
 **Resumo curto para WhatsApp**: `python3 scripts/resumo_whatsapp.py [AAAA-MM-DD]` gera em `dist/` o texto pronto para colar
 (`resumo_whatsapp_<data>.txt`, com *negrito* do WhatsApp), um cartão-imagem 1080 px (`resumo_whatsapp_<data>.png`, via Playwright)
 e um link `wa.me` com o texto pré-preenchido (`wa_link_<data>.txt`). Cobre preços Cash/3M/Dez, PTAX e preço em reais,
-estoques e COTR dos fundos.
+estoques e COTR dos fundos. Com `--closing`, gera o **relatório de fechamento** a partir de `data/lme_closing_curve.csv`
+(Provisional Closing Prices da LME, ~17h de Londres, lidos dos PDFs "Forward Curve" recebidos pela mesa; colunas
+`date, metal, prompt, price_usd_t`, com os prompts Cash, 3M, Dec-26, Jan-27 … Dec-29), com a curva mês a mês
+(3ª quarta-feira de cada mês) e saídas `*_fechamento*`.
 
 Para versões que abrem sem servidor (ou para mandar por e-mail): `python scripts/build_standalone.py` → `dist/lme_curva_standalone.html`, `dist/lme_simples_standalone.html`, `dist/lme_dolar_standalone.html`, `dist/lme_analises_standalone.html` e `dist/lme_resumo_standalone.html`. As caixas do painel técnico e da aba do dólar também têm **Exportar PNG / PDF** (módulo compartilhado `assets/export.js`;
 o PNG usa a biblioteca html-to-image via CDN, então precisa de conexão).
