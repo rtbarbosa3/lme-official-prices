@@ -358,58 +358,81 @@ def text_message(B):
 # ----------------------------------------------------------------------------- gráficos (SVG)
 def curve_svg(r, W=992, H=360):
     cur, pre, tenors = r["cur"], r["pre"], r["tenors"]
-    dense = len(tenors) > 8  # curva mensal (fechamento): rótulos inclinados, marcadores menores, Δ só nos vértices-chave
-    l, rr, t, b = 96, 210, 34, (74 if dense else 54)
+    dense = len(tenors) > 8  # curva mensal (fechamento)
+    if dense:
+        W, H = 992, 560
+        l, rr, t, b = 100, 30, 70, 78
+    else:
+        l, rr, t, b = 96, 210, 34, 54
     allp = [v for tn in tenors for v in (cur.get(tn), pre.get(tn)) if v is not None]
     cmin, cmax = min(allp), max(allp)
-    pad = (cmax - cmin) * 0.16 or 10
+    pad = (cmax - cmin) * (0.12 if dense else 0.16) or 10
     cmin, cmax = cmin - pad, cmax + pad
     n = len(tenors)
     x = lambda i: l + i * (W - l - rr) / max(1, n - 1)
     y = lambda p: t + (cmax - p) / (cmax - cmin) * (H - t - b)
-    step = next((s for s in [5, 10, 25, 50, 100, 250, 500, 1000, 2500] if (cmax - cmin) / s <= 7), 1000)
+    step = next((s for s in [5, 10, 25, 50, 100, 250, 500, 1000, 2500] if (cmax - cmin) / s <= (8 if dense else 7)), 1000)
     g = []
     v = -(-cmin // step) * step
     while v <= cmax:
         g.append(f'<line x1="{l}" x2="{W - rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="{C["grid"]}"/><text x="{l - 10}" y="{y(v) + 7:.1f}" text-anchor="end" fill="{C["muted"]}" font-size="20">{fmt(v)}</text>')
         v += step
-    key = lambda tn: (not dense) or tn in ("Cash", "3M", "3-month") or (tn.startswith("Dec-") and tn != "Dec-26")
+    is_key = lambda tn: tn in ("Cash", "3M", "3-month") or (tn.startswith("Dec-") and tn != "Dec-26")
+    def labelled(tn):  # eixo x da curva mensal: Cash, Dez/26, 3M, dezembros e trimestres (mar/jun/set)
+        if not dense:
+            return True
+        ym = _mon(tn)
+        return tn in ("Cash", "3M", "Dec-26") or (ym is not None and ym[1] in (3, 6, 9, 12))
+    last_lab = -9
     for i, tn in enumerate(tenors):
         if dense:
-            g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/>'
-                     f'<text transform="translate({x(i):.1f},{H - b + 14}) rotate(-55)" text-anchor="end" fill="{C["text"] if key(tn) else C["muted"]}" font-size="17" font-weight="{700 if key(tn) else 400}">{tenor_short(tn)}</text>')
+            if labelled(tn) and (is_key(tn) or i - last_lab >= 2):  # evita rótulos colados (Cash/Dez-26, 3M/03-27)
+                last_lab = i
+                strong = is_key(tn)
+                g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/>'
+                         f'<text transform="translate({x(i):.1f},{H - b + 16}) rotate(-45)" text-anchor="end" fill="{C["text"] if strong else C["muted"]}" font-size="19" font-weight="{700 if strong else 400}">{tenor_short(tn)}</text>')
         else:
             g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/><text x="{x(i):.1f}" y="{H - b + 28}" text-anchor="middle" fill="{C["muted"]}" font-size="21">{tenor_pt(tn)}</text>')
-    series = [(f"Anterior ({dm(r['prev'])})", pre, C["blue"], 3, 0.8, 4 if dense else 6), (f"Atual ({dm(r['last'])})", cur, regime_color(r["regime"]), 4.5, 1, 5 if dense else 7.5)]
+    col_cur = regime_color(r["regime"])
+    series = [(f"Anterior ({dm(r['prev'])})", pre, C["blue"], 3 if dense else 3, 0.85, 3.2 if dense else 6),
+              (f"Atual ({dm(r['last'])})", cur, col_cur, 4 if dense else 4.5, 1, 3.8 if dense else 7.5)]
     ends = []
     for label, src, col, w, op, rad in series:
         pts = [None if src.get(tn) is None else (x(i), y(src[tn])) for i, tn in enumerate(tenors)]
         d, pen = "", False
-        for p in pts:
-            if not p:
+        for pt in pts:
+            if not pt:
                 pen = False
                 continue
-            d += ("L" if pen else "M") + f"{p[0]:.1f} {p[1]:.1f}"
+            d += ("L" if pen else "M") + f"{pt[0]:.1f} {pt[1]:.1f}"
             pen = True
         g.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linejoin="round" opacity="{op}"/>')
-        for p in pts:
-            if p:
-                g.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="{rad}" fill="{col}" stroke="#fff" stroke-width="3"/>')
-        lp = next((p for p in reversed(pts) if p), None)
+        for i, pt in enumerate(pts):
+            if pt:
+                big = dense and is_key(tenors[i])
+                g.append(f'<circle cx="{pt[0]:.1f}" cy="{pt[1]:.1f}" r="{(6 if big else rad)}" fill="{col}" stroke="#fff" stroke-width="{3 if (big or not dense) else 1.5}"/>')
+        lp = next((pt for pt in reversed(pts) if pt), None)
         if lp:
             ends.append([lp[0], lp[1], label, col])
-    ends.sort(key=lambda e: e[1])
-    for i in range(1, len(ends)):
-        if ends[i][1] - ends[i - 1][1] < 24:
-            ends[i][1] = ends[i - 1][1] + 24
-    for ex, ey, label, col in ends:
-        g.append(f'<text x="{ex + 12:.1f}" y="{ey + 7:.1f}" fill="{col}" font-weight="700" font-size="21">{label}</text>')
+    if dense:  # legenda no topo, dentro do gráfico
+        lx = l
+        for label, _, col, _, _, _ in series:
+            g.append(f'<line x1="{lx}" x2="{lx + 34}" y1="{t - 38}" y2="{t - 38}" stroke="{col}" stroke-width="5" stroke-linecap="round"/><circle cx="{lx + 17}" cy="{t - 38}" r="5" fill="{col}" stroke="#fff" stroke-width="2"/><text x="{lx + 44}" y="{t - 31}" fill="{C["text"]}" font-size="21" font-weight="700">{label}</text>')
+            lx += 44 + 13 * len(label) + 40
+        g.append(f'<text x="{W - rr}" y="{t - 31}" text-anchor="end" fill="{C["muted"]}" font-size="18">Δ no dia nos vértices-chave · US$/t</text>')
+    else:
+        ends.sort(key=lambda e: e[1])
+        for i in range(1, len(ends)):
+            if ends[i][1] - ends[i - 1][1] < 24:
+                ends[i][1] = ends[i - 1][1] + 24
+        for ex, ey, label, col in ends:
+            g.append(f'<text x="{ex + 12:.1f}" y="{ey + 7:.1f}" fill="{col}" font-weight="700" font-size="21">{label}</text>')
     for i, tn in enumerate(tenors):
-        if cur.get(tn) is None or pre.get(tn) is None or not key(tn):
+        if cur.get(tn) is None or pre.get(tn) is None or not (is_key(tn) or not dense):
             continue
         dlt = cur[tn] - pre[tn]
-        yy = min(y(cur[tn]), y(pre[tn])) - 16
-        anchor, xx = ("start", x(i) + 6) if i == 0 else ("middle", x(i))
+        yy = min(y(cur[tn]), y(pre[tn])) - (18 if dense else 16)
+        anchor, xx = ("start", x(i) + 6) if i == 0 else ("end", x(i) - 6) if i == n - 1 else ("middle", x(i))
         g.append(f'<text x="{xx:.1f}" y="{yy:.1f}" text-anchor="{anchor}" font-size="20" font-weight="700" fill="{C["good"] if dlt > 0 else C["crit"] if dlt < 0 else C["muted"]}">{fmts(dlt)}</text>')
     return f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{"".join(g)}</svg>'
 
