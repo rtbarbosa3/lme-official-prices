@@ -8,6 +8,8 @@ Uso:
                                                    #   Prices lidos dos PDFs da LME recebidos pela mesa), com a curva mês a mês
                                                    #   (Cash, Dez/26, Jan/27, Fev/27, 3M, 03/27 … 12/29); histórico do spread com Official Prices
     python3 scripts/resumo_whatsapp.py --no-png    # só o texto
+    python3 scripts/resumo_whatsapp.py --closing --spreads=A|B|C   # estilo da tabela de spreads mês a mês (padrão A: tabela em linhas)
+                                                   #   A curva do fechamento vem de scripts/closing_ocr.py (PDFs do e-mail da LME).
 
 Saídas em dist/:
     resumo_whatsapp_<data>.txt           texto pronto para colar no WhatsApp (negrito com *asteriscos*)
@@ -41,6 +43,8 @@ SLUG = {"Aluminium": "aluminio", "Copper": "cobre", "Zinc": "zinco"}
 WEEKDAY = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 HIST_N = 250  # pregões no gráfico de histórico do spread (~12 meses)
+SPREAD_STYLE = "A"  # tabela de spreads mês a mês no relatório de fechamento: A (tabela), B (cartões), C (horizontal com barras)
+N_MSPREADS = 5  # M→M+1 … M+4→M+5
 
 C = dict(navy="#040c17", navy2="#0d2a5c", blue="#1383f4", text="#0b1a33", muted="#5b6678", border="#dfe4ec", grid="#eceff3",
          surf0="#f3f5f8", good="#0a9b3a", crit="#d62828", goodbg="#e6f5ea", critbg="#fcebe9", neutral="#eef1f5")
@@ -199,6 +203,12 @@ def calc(db, metal, target, closing=None):
         S += [(prev, spread_p), (last, spread)]
     else:
         S = [(d, D[d]["3-month"] - D[d]["Cash"]) for d in dates if D[d].get("3-month") is not None and D[d].get("Cash") is not None]
+    monthly = [t for t in tenors if _mon(t) and cur.get(t) is not None][:N_MSPREADS + 1]
+    mspreads = []
+    for a, b_ in zip(monthly, monthly[1:]):
+        sc = cur[b_] - cur[a]
+        sp = (pre[b_] - pre[a]) if pre.get(a) is not None and pre.get(b_) is not None else None
+        mspreads.append(dict(a=a, b=b_, cur=sc, pre=sp, d=(sc - sp) if sp is not None else None))
     vals = [v for _, v in S]
     sorted_v = sorted(vals)
     pctl = sum(1 for v in sorted_v if v <= spread) / len(sorted_v) * 100
@@ -206,7 +216,7 @@ def calc(db, metal, target, closing=None):
     mn, mx = min(vals), max(vals)
     return dict(metal=metal, name=PT[metal], slug=SLUG.get(metal, metal.lower()), dates=dates, last=last, prev=prev, cur=cur, pre=pre, m3k=m3k,
                 tenors=tenors, cash=cash, m3=m3, cash_p=cash_p, m3_p=m3_p, spread=spread, spread_p=spread_p, d_spread=spread - spread_p,
-                regime=regime_of(spread), regime_p=regime_of(spread_p), dec=dec, S=S, pctl=pctl,
+                regime=regime_of(spread), regime_p=regime_of(spread_p), dec=dec, S=S, pctl=pctl, mspreads=mspreads,
                 avg250=mean([v for _, v in l250]), bw250=sum(1 for _, v in l250 if v < 0) / len(l250) * 100,
                 min_i=vals.index(mn), max_i=vals.index(mx), vals=vals)
 
@@ -338,6 +348,9 @@ def text_message(B):
         L.append(st[0].upper() + st[1:] + ".")
         p_nivel, _, _ = comment(r, rich=False)
         L.append(p_nivel.split(". ", 1)[1] if ". " in p_nivel else p_nivel)  # só a forma do movimento da curva
+        if r.get("mspreads"):
+            lab = lambda t: (lambda ym: f"{MES_PT[ym[1]]}/{str(ym[0])[2:]}")(_mon(t))
+            L.append("Spreads mês a mês (US$/t, Δ dia): " + " · ".join(f"{lab(m['a'])}→{lab(m['b'])} {fmts(m['cur'], 1)} ({fmts(m['d'], 1)})" for m in r["mspreads"]))
         L.append("")
     if B["fx"]:
         fxv = (B["fx"] / B["fx_prev"] - 1) * 100 if B["fx_prev"] else None
@@ -360,8 +373,8 @@ def curve_svg(r, W=992, H=360):
     cur, pre, tenors = r["cur"], r["pre"], r["tenors"]
     dense = len(tenors) > 8  # curva mensal (fechamento)
     if dense:
-        W, H = 992, 560
-        l, rr, t, b = 100, 30, 70, 78
+        W, H = 992, 590
+        l, rr, t, b = 100, 30, 70, 92
     else:
         l, rr, t, b = 96, 210, 34, 54
     allp = [v for tn in tenors for v in (cur.get(tn), pre.get(tn)) if v is not None]
@@ -378,19 +391,14 @@ def curve_svg(r, W=992, H=360):
         g.append(f'<line x1="{l}" x2="{W - rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="{C["grid"]}"/><text x="{l - 10}" y="{y(v) + 7:.1f}" text-anchor="end" fill="{C["muted"]}" font-size="20">{fmt(v)}</text>')
         v += step
     is_key = lambda tn: tn in ("Cash", "3M", "3-month") or (tn.startswith("Dec-") and tn != "Dec-26")
-    def labelled(tn):  # eixo x da curva mensal: Cash, Dez/26, 3M, dezembros e trimestres (mar/jun/set)
-        if not dense:
-            return True
+    def lab_full(tn):  # eixo x da curva mensal: todos os meses, na vertical (Cash, Dez/26, Jan/27, Fev/27, 3M, Mar/27 …)
         ym = _mon(tn)
-        return tn in ("Cash", "3M", "Dec-26") or (ym is not None and ym[1] in (3, 6, 9, 12))
-    last_lab = -9
+        return f"{MES_PT[ym[1]]}/{str(ym[0])[2:]}" if ym else tenor_short(tn)
     for i, tn in enumerate(tenors):
         if dense:
-            if labelled(tn) and (is_key(tn) or i - last_lab >= 2):  # evita rótulos colados (Cash/Dez-26, 3M/03-27)
-                last_lab = i
-                strong = is_key(tn)
-                g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/>'
-                         f'<text transform="translate({x(i):.1f},{H - b + 16}) rotate(-45)" text-anchor="end" fill="{C["text"] if strong else C["muted"]}" font-size="19" font-weight="{700 if strong else 400}">{tenor_short(tn)}</text>')
+            strong = is_key(tn)
+            g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/>'
+                     f'<text transform="translate({x(i) + 6:.1f},{H - b + 12}) rotate(-90)" text-anchor="end" fill="{C["text"] if strong else C["muted"]}" font-size="{17 if strong else 16}" font-weight="{700 if strong else 400}">{lab_full(tn)}</text>')
         else:
             g.append(f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{t}" y2="{H - b}" stroke="{C["grid"]}" stroke-dasharray="2 4"/><text x="{x(i):.1f}" y="{H - b + 28}" text-anchor="middle" fill="{C["muted"]}" font-size="21">{tenor_pt(tn)}</text>')
     col_cur = regime_color(r["regime"])
@@ -497,9 +505,50 @@ td.up,.up{{color:var(--good)}} td.dn,.dn{{color:var(--crit)}} .muted{{color:var(
 .analysis{{font-size:21px;line-height:1.45;background:var(--surf0);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin:10px 0 6px}}
 .analysis p{{margin:0 0 8px}} .analysis p:last-child{{margin:0}} .analysis b.bw{{color:var(--crit)}} .analysis b.ct{{color:var(--good)}}
 .line{{font-size:21px;color:var(--muted);margin-top:12px}} .line b{{color:var(--text)}}
+table.spr td.lbl{{text-align:left;font-weight:600}} table.spr td.big{{font-weight:800;font-size:24px}}
+.sprcards{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0 4px}}
+.sprcard{{background:var(--surf0);border:1px solid var(--border);border-radius:12px;padding:10px 12px;min-width:0;overflow:hidden}}
+.sprcard .l{{font-size:16px;color:var(--muted);line-height:1.25}} .sprcard .l b{{color:var(--text)}} .sprcard .v{{font-size:27px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px}}
+.sprcard .s{{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.3}} .sprcard .s.up{{color:var(--good)}} .sprcard .s.dn{{color:var(--crit)}}
+.sprcard.bw .v{{color:var(--crit)}} .sprcard.ct .v{{color:var(--good)}}
+table.sprh th{{text-align:center}} table.sprh td{{text-align:center}} table.sprh td:first-child,table.sprh th:first-child{{text-align:left;color:var(--muted);font-size:17px;font-weight:500;text-transform:uppercase;letter-spacing:.03em}}
+table.sprh td.big{{font-weight:800;font-size:24px}} table.sprh td.bar{{padding:4px 6px 8px;border-bottom:0}}
+.sprnote{{font-size:17px;color:var(--muted);margin:6px 0 2px}}
 .foot{{padding:16px 44px 26px;font-size:19px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}}
 svg{{display:block;width:100%;height:auto}}
 """
+
+
+def mspread_html(r, style):
+    """Tabela dos spreads entre meses consecutivos (M→M+1 … M+4→M+5), prompts de 3ª quarta-feira."""
+    S = r.get("mspreads") or []
+    if not S:
+        return ""
+    lab = lambda t: (lambda ym: f"{MES_PT[ym[1]]}/{str(ym[0])[2:]}")(_mon(t))
+    word = lambda v: "contango" if v > 0 else "backwardation" if v < 0 else "plano"
+    note = '<div class="sprnote">Spread = preço do mês seguinte menos o do mês anterior (US$/t): positivo = contango, negativo = backwardation. M = primeiro prompt mensal em aberto.</div>'
+    if style == "B":
+        cards = "".join(f'<div class="sprcard {"ct" if m["cur"] > 0 else "bw" if m["cur"] < 0 else ""}"><div class="l"><b>M{"+" + str(i) if i else ""} → M+{i + 1}</b></div><div class="l">{lab(m["a"])} → {lab(m["b"])}</div><div class="v">{fmts(m["cur"], 2)}</div>'
+                        f'<div class="s">ant. {fmts(m["pre"], 2)}</div><div class="s {cls(m["d"])}">Δ {fmts(m["d"], 2)} no dia</div></div>' for i, m in enumerate(S))
+        return f'<h3>Spreads mês a mês: M → M+1 … M+{len(S)}</h3><div class="sprcards">{cards}</div>{note}'
+    if style == "C":
+        mx = max(abs(m["cur"]) for m in S) or 1
+        th = "".join(f'<th>{lab(m["a"])} → {lab(m["b"])}<span class="sm" style="text-align:center">M{"+" + str(i) if i else ""} → M+{i + 1}</span></th>' for i, m in enumerate(S))
+        bars = ""
+        for m in S:
+            w = max(4, int(abs(m["cur"]) / mx * 150))
+            colr = C["good"] if m["cur"] > 0 else C["crit"] if m["cur"] < 0 else C["muted"]
+            x0 = 80 if m["cur"] >= 0 else 80 - w
+            bars += f'<td class="bar"><svg viewBox="0 0 160 18" width="160" height="18" style="display:inline-block"><line x1="80" x2="80" y1="0" y2="18" stroke="{C["border"]}"/><rect x="{x0}" y="3" width="{w}" height="12" rx="3" fill="{colr}" opacity=".85"/></svg></td>'
+        r1 = "".join(f'<td class="big {cls(m["cur"])}">{fmts(m["cur"], 2)}</td>' for m in S)
+        r2 = "".join(f'<td class="muted">{fmts(m["pre"], 2)}</td>' for m in S)
+        r3 = "".join(f'<td class="{cls(m["d"])}">{fmts(m["d"], 2)}</td>' for m in S)
+        return (f'<h3>Spreads mês a mês: M → M+1 … M+{len(S)}</h3><table class="sprh"><tr><th></th>{th}</tr>'
+                f'<tr><td>Atual ({dm(r["last"])})</td>{r1}</tr><tr><td></td>{bars}</tr><tr><td>Anterior ({dm(r["prev"])})</td>{r2}</tr><tr><td>Δ no dia</td>{r3}</tr></table>{note}')
+    rows = "".join(f'<tr><td class="lbl">M{"+" + str(i) if i else ""} → M+{i + 1}<span class="sm">{lab(m["a"])} → {lab(m["b"])}</span></td><td>{fmt(r["cur"][m["a"]], 2)}</td><td>{fmt(r["cur"][m["b"]], 2)}</td>'
+                   f'<td class="big {cls(m["cur"])}">{fmts(m["cur"], 2)}</td><td class="muted">{fmts(m["pre"], 2)}</td><td class="{cls(m["d"])}">{fmts(m["d"], 2)}</td>'
+                   f'<td><span class="pill sm {"ct" if m["cur"] > 0 else "bw" if m["cur"] < 0 else "fl"}" style="margin:0">{word(m["cur"]).capitalize()}</span></td></tr>' for i, m in enumerate(S))
+    return (f'<h3>Spreads mês a mês: M → M+1 … M+{len(S)}</h3><table class="spr"><tr><th>Par</th><th>Mês M</th><th>Mês M+1</th><th>Spread atual</th><th>Anterior</th><th>Δ no dia</th><th>Regime</th></tr>{rows}</table>{note}')
 
 
 def report_html(B):
@@ -554,6 +603,7 @@ def report_html(B):
           <p class="lead">Cash a US$ {fmt(r['cash'])}/t ({fmts(dC)} US$/t, {fmts(dC / r['cash_p'] * 100, 1)}% no dia); {html.escape(st_)}.</p>
           <div class="nums">{nums}</div>
           <h3>Curva forward{' mês a mês (prompts de 3ª quarta-feira)' if B['closing'] else ''}: pregão atual e anterior</h3>{curve_svg(r)}
+          {mspread_html(r, SPREAD_STYLE) if B['closing'] else ''}
           <div class="analysis"><p>{p1}</p><p>{p2}</p><p>{p3}</p></div>
           <h3>Spread 3M − Cash: últimos {min(HIST_N, len(r['S']))} pregões</h3>{hist_svg(r)}
           <div class="muted" style="font-size:18px;margin-top:6px">Spread = preço de 3 meses menos Cash (US$/t){'; histórico com Official Prices e os dois últimos pontos com Closing Prices' if B['closing'] else ''}. Área verde: contango; área vermelha: backwardation. Fonte: LME. Elaboração: StoneX.</div>
@@ -581,16 +631,24 @@ def render_png(html_path: Path, png_path: Path, parts):
             el = pg.query_selector(sel)
             if el:
                 el.screenshot(path=str(out))
+                try:  # 256 cores: ~1/3 do tamanho, sem perda visível (as 4 partes precisam caber em 3,8 MB no envio ao WhatsApp)
+                    from PIL import Image
+                    Image.open(out).convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out, optimize=True)
+                except Exception as e:
+                    print(f"[aviso] sem compactação de {out.name}: {e}")
         b.close()
     return True
 
 
 def main(argv):
+    global SPREAD_STYLE
     target = next((a for a in argv if not a.startswith("--")), None)
     closing = "--closing" in argv
+    SPREAD_STYLE = next((a.split("=", 1)[1].upper() for a in argv if a.startswith("--spreads=")), SPREAD_STYLE)
+    suffix = next((a.split("=", 1)[1] for a in argv if a.startswith("--suffix=")), "")
     B = build(target, closing)
     DIST.mkdir(exist_ok=True)
-    d = B["last"] + ("_fechamento" if closing else "")
+    d = B["last"] + ("_fechamento" if closing else "") + suffix
     txt = text_message(B)
     (DIST / f"resumo_whatsapp_{d}.txt").write_text(txt, encoding="utf-8")
     (DIST / f"wa_link_{d}.txt").write_text("https://wa.me/?text=" + urllib.parse.quote(txt), encoding="utf-8")
